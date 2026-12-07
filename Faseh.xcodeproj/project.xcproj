@@ -21,6 +21,9 @@
         { "path": "<PRODUCTS>/FasehUITests.xctest", "id": "A036A85930C7699600AAAFFE", "type": "wrapper.cfbundle", "index": false },
       ],
     },
+    { "path": ".gitignore", "target-membership": [ "Faseh/resources" ] },
+    { "path": "plan.md", "target-membership": [ "Faseh/resources" ] },
+    { "path": "rules.md", "target-membership": [ "Faseh/resources" ] },
   ],
   "targets": [
     {

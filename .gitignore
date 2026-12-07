@@ -1,0 +1,18 @@
+# Personal files
+plan.md
+rules.md
+
+# Xcode
+.DS_Store
+DerivedData/
+build/
+*.xcuserstate
+xcuserdata/
+
+# Swift Package Manager
+.build/
+.swiftpm/
+
+# Environment files
+.env
+.env.*

@@ -5,6 +5,7 @@
 //  Created by Ahmad Zuhal Zhafran on 08/12/26.
 //
 
+
 import SwiftUI
 
 enum AppButtonStyle {
@@ -76,18 +77,16 @@ struct AppButton<Label: View>: View {
     }
 }
 
-
-#Preview("App Button") {
+#Preview {
     VStack(spacing: 16) {
         AppButton(style: .primary, action: {}) {
-            Text("Primary Button")
+            Text("Sign In")
         }
 
         AppButton(style: .secondary, action: {}) {
-            Label("Secondary Button", systemImage: "envelope")
+            Label("Continue with Google", systemImage: "globe")
         }
     }
-    .padding(24)
+    .padding()
     .background(Color("AppBackground"))
 }
-

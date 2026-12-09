@@ -75,3 +75,19 @@ struct AppButton<Label: View>: View {
         style == .secondary ? 1.5 : 0
     }
 }
+
+
+#Preview("App Button") {
+    VStack(spacing: 16) {
+        AppButton(style: .primary, action: {}) {
+            Text("Primary Button")
+        }
+
+        AppButton(style: .secondary, action: {}) {
+            Label("Secondary Button", systemImage: "envelope")
+        }
+    }
+    .padding(24)
+    .background(Color("AppBackground"))
+}
+

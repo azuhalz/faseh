@@ -21,4 +21,3 @@ struct AuthLogoView: View {
 #Preview {
     AuthLogoView()
 }
-

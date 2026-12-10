@@ -51,8 +51,7 @@ struct RegisterView: View {
                     .foregroundStyle(Color("DarkNavy"))
 
                 Text(
-                    "Start your English learning\n" +
-                    "journey today."
+                    "Start your English learning\n" + "journey today."
                 )
                 .font(AppTypography.subtitle)
                 .foregroundStyle(Color("SecondaryText"))
@@ -82,9 +81,12 @@ struct RegisterView: View {
                 text: $confirmPassword
             )
 
-            AppButton(style: .primary, action: {
-                // Registration will be implemented later.
-            }) {
+            AppButton(
+                style: .primary,
+                action: {
+                    // Registration will be implemented later.
+                }
+            ) {
                 Text("Sign Up")
             }
 
@@ -96,9 +98,12 @@ struct RegisterView: View {
     }
 
     private var googleButton: some View {
-        AppButton(style: .secondary, action: {
-            // Google Sign-In will be implemented later.
-        }) {
+        AppButton(
+            style: .secondary,
+            action: {
+                // Google Sign-In will be implemented later.
+            }
+        ) {
             HStack(spacing: 14) {
                 Text("G")
                     .font(.system(size: 24, weight: .bold))

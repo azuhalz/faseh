@@ -12,8 +12,8 @@ struct AuthBottomWave: View {
         GeometryReader { geometry in
             ZStack {
                 WaveShape(
-                    firstWaveHeight: 0.75,
-                    secondWaveHeight: 0.45
+                    firstWaveHeight: 0.4,
+                    secondWaveHeight: 0.25
                 )
                 .fill(Color("LightBlue"))
 
@@ -66,4 +66,3 @@ private struct WaveShape: Shape {
 #Preview {
     AuthBottomWave()
 }
-

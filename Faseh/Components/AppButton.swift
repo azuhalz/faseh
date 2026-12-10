@@ -1,11 +1,3 @@
-//
-//  AppButton.swift
-//  Faseh
-//
-//  Created by Ahmad Zuhal Zhafran on 08/12/26.
-//
-
-
 import SwiftUI
 
 enum AppButtonStyle {
@@ -15,15 +7,21 @@ enum AppButtonStyle {
 
 struct AppButton<Label: View>: View {
     let style: AppButtonStyle
+    let horizontalPadding: CGFloat
+    let verticalPadding: CGFloat
     let action: () -> Void
     let label: Label
 
     init(
         style: AppButtonStyle = .primary,
+        horizontalPadding: CGFloat = 0,
+        verticalPadding: CGFloat = 0,
         action: @escaping () -> Void,
         @ViewBuilder label: () -> Label
     ) {
         self.style = style
+        self.horizontalPadding = horizontalPadding
+        self.verticalPadding = verticalPadding
         self.action = action
         self.label = label()
     }
@@ -33,7 +31,8 @@ struct AppButton<Label: View>: View {
             label
                 .font(AppTypography.button)
                 .frame(maxWidth: .infinity)
-                .frame(height: 58)
+                .frame(minHeight: 58)
+                .padding(.vertical, verticalPadding)
                 .background(backgroundColor)
                 .foregroundStyle(foregroundColor)
                 .clipShape(RoundedRectangle(cornerRadius: 18))
@@ -43,6 +42,7 @@ struct AppButton<Label: View>: View {
                 }
         }
         .buttonStyle(.plain)
+        .padding(.horizontal, horizontalPadding)
     }
 
     private var backgroundColor: Color {
@@ -85,6 +85,18 @@ struct AppButton<Label: View>: View {
 
         AppButton(style: .secondary, action: {}) {
             Label("Continue with Google", systemImage: "globe")
+        }
+
+        AppButton(
+            style: .primary,
+            horizontalPadding: 24,
+            verticalPadding: 12,
+            action: {}
+        ) {
+            VStack(spacing: 4) {
+                Text("Start Study")
+                Text("(20 Words)")
+            }
         }
     }
     .padding()

@@ -5,7 +5,6 @@
 //  Created by Ahmad Zuhal Zhafran on 10/12/26.
 //
 
-
 import SwiftUI
 
 enum AuthTextFieldType {

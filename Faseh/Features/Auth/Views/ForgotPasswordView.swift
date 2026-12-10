@@ -31,8 +31,8 @@ struct ForgotPasswordView: View {
                             .foregroundStyle(Color("DarkNavy"))
 
                         Text(
-                            "Enter your email address to reset\n" +
-                            "your password."
+                            "Enter your email address to reset\n"
+                                + "your password."
                         )
                         .font(AppTypography.subtitle)
                         .foregroundStyle(Color("SecondaryText"))
@@ -48,9 +48,12 @@ struct ForgotPasswordView: View {
                             text: $email
                         )
 
-                        AppButton(style: .primary, action: {
-                            // Password reset will be implemented later.
-                        }) {
+                        AppButton(
+                            style: .primary,
+                            action: {
+                                // Password reset will be implemented later.
+                            }
+                        ) {
                             Text("Send Reset Link")
                         }
                     }
@@ -79,5 +82,4 @@ struct ForgotPasswordView: View {
     NavigationStack {
         ForgotPasswordView()
     }
-    .preferredColorScheme(.light)
 }

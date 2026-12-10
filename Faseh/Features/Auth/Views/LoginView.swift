@@ -11,6 +11,7 @@ struct LoginView: View {
     @State private var email = ""
     @State private var password = ""
     @State private var rememberMe = false
+    @State private var navigateToHome = false
 
     var body: some View {
         ZStack(alignment: .bottom) {
@@ -49,8 +50,8 @@ struct LoginView: View {
                     .foregroundStyle(Color("DarkNavy"))
 
                 Text(
-                    "Welcome back! Please sign in\n" +
-                    "to continue your learning journey."
+                    "Welcome back! Please sign in\n"
+                        + "to continue your learning journey."
                 )
                 .font(AppTypography.subtitle)
                 .foregroundStyle(Color("SecondaryText"))
@@ -76,10 +77,13 @@ struct LoginView: View {
 
             rememberAndForgotSection
 
-            AppButton(style: .primary, action: {
-                // Login will be implemented later.
-            }) {
+            AppButton(style: .primary) {
+                navigateToHome = true
+            } label: {
                 Text("Sign In")
+            }
+            .navigationDestination(isPresented: $navigateToHome) {
+                HomeView()
             }
 
             AuthDivider()
@@ -88,7 +92,7 @@ struct LoginView: View {
             googleButton
         }
     }
-    
+
     private var rememberAndForgotSection: some View {
         HStack {
             Button {
@@ -124,9 +128,12 @@ struct LoginView: View {
     }
 
     private var googleButton: some View {
-        AppButton(style: .secondary, action: {
-            // Google Sign-In will be implemented later.
-        }) {
+        AppButton(
+            style: .secondary,
+            action: {
+                // Google Sign-In will be implemented later.
+            }
+        ) {
             HStack(spacing: 14) {
                 Text("G")
                     .font(AppTypography.title)
@@ -159,4 +166,3 @@ struct LoginView: View {
         LoginView()
     }
 }
-

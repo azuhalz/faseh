@@ -1,3 +1,9 @@
+//
+//  RegisterView.swift
+//  Faseh
+//
+//  Created by Ahmad Zuhal Zhafran on 08/12/26.
+//
 
 import SwiftUI
 
@@ -124,5 +130,4 @@ struct RegisterView: View {
     NavigationStack {
         RegisterView()
     }
-    .preferredColorScheme(.light)
 }

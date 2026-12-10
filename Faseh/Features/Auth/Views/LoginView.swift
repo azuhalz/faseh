@@ -1,3 +1,10 @@
+//
+//  LoginView.swift
+//  Faseh
+//
+//  Created by Ahmad Zuhal Zhafran on 08/12/26.
+//
+
 import SwiftUI
 
 struct LoginView: View {
@@ -122,7 +129,7 @@ struct LoginView: View {
         }) {
             HStack(spacing: 14) {
                 Text("G")
-                    .font(.system(size: 24, weight: .bold))
+                    .font(AppTypography.title)
                     .foregroundStyle(Color("PrimaryBlue"))
 
                 Text("Continue with Google")
@@ -151,6 +158,5 @@ struct LoginView: View {
     NavigationStack {
         LoginView()
     }
-    .preferredColorScheme(.light)
 }
 

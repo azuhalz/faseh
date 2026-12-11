@@ -9,8 +9,8 @@
 import SwiftUI
 
 struct VocabularyMenuView: View {
-    
-    @Environment(\.dismiss) private var dismiss
+
+    @Binding var shouldReturnHome: Bool
 
     @State private var navigateToFlashcardFront = false
     @State private var navigateToSessionResult = false
@@ -42,19 +42,18 @@ struct VocabularyMenuView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(.visible, for: .navigationBar)
         .toolbarBackground(.visible, for: .navigationBar)
-        .toolbarBackground(Color("AppBackground"), for: .navigationBar)
-
-        // Navigate to Flashcard
+        .toolbarBackground(
+            Color("AppBackground"),
+            for: .navigationBar
+        )
         .navigationDestination(isPresented: $navigateToFlashcardFront) {
             FlashcardFrontView {
                 navigateToSessionResult = true
             }
         }
-
-        // Navigate to Session Result
         .navigationDestination(isPresented: $navigateToSessionResult) {
             SessionResultView {
-                dismiss()
+                shouldReturnHome = false
             }
         }
     }
@@ -132,6 +131,8 @@ struct VocabularyMenuView: View {
 
 #Preview {
     NavigationStack {
-        VocabularyMenuView()
+        VocabularyMenuView(
+            shouldReturnHome: .constant(true)
+        )
     }
 }

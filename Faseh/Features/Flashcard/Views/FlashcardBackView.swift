@@ -23,17 +23,6 @@ struct FlashcardBackView: View {
         }
         .padding(AppSpacing.medium)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Color.white)
-        .clipShape(RoundedRectangle(cornerRadius: 30))
-        .overlay {
-            RoundedRectangle(cornerRadius: 30)
-                .stroke(Color("LightBlue"), lineWidth: 1.5)
-        }
-        .shadow(
-            color: Color("PrimaryBlue").opacity(0.08),
-            radius: 12,
-            y: 5
-        )
     }
 
     // MARK: - Word Information

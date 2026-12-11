@@ -9,6 +9,8 @@ import SwiftUI
 
 struct HomeView: View {
 
+    @State private var showVocabularyMenu = false
+
     var body: some View {
         ZStack(alignment: .bottom) {
             Color("AppBackground")
@@ -32,7 +34,14 @@ struct HomeView: View {
         }
         .toolbar(.hidden, for: .navigationBar)
         .navigationBarBackButtonHidden(true)
+        .navigationDestination(isPresented: $showVocabularyMenu) {
+            VocabularyMenuView(
+                shouldReturnHome: $showVocabularyMenu
+            )
+        }
     }
+
+    // MARK: - Header
 
     private var headerSection: some View {
         HStack {
@@ -56,6 +65,8 @@ struct HomeView: View {
             .accessibilityLabel("Profile")
         }
     }
+
+    // MARK: - Learning Streak
 
     private var learningStreakCard: some View {
         HStack(spacing: AppSpacing.large) {
@@ -81,6 +92,8 @@ struct HomeView: View {
         .clipShape(RoundedRectangle(cornerRadius: 24))
     }
 
+    // MARK: - Features
+
     private var featureSection: some View {
         HStack(alignment: .top, spacing: AppSpacing.medium) {
             memorizeVocabularyCard
@@ -90,8 +103,8 @@ struct HomeView: View {
     }
 
     private var memorizeVocabularyCard: some View {
-        NavigationLink {
-            VocabularyMenuView()
+        Button {
+            showVocabularyMenu = true
         } label: {
             VStack(spacing: AppSpacing.medium) {
                 Image(systemName: "book")

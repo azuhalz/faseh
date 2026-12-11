@@ -91,8 +91,17 @@ struct FlashcardFrontView: View {
 
     private var flashcard: some View {
         ZStack {
-            frontFace
-            backFace
+            if isRevealed {
+                FlashcardBackView {
+                    onRatingSelected()
+                }
+                .rotation3DEffect(
+                    .degrees(180),
+                    axis: (x: 0, y: 1, z: 0)
+                )
+            } else {
+                frontFace
+            }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Color.white)
@@ -105,6 +114,11 @@ struct FlashcardFrontView: View {
             color: Color("PrimaryBlue").opacity(0.08),
             radius: 12,
             y: 5
+        )
+        .rotation3DEffect(
+            .degrees(isRevealed ? 180 : 0),
+            axis: (x: 0, y: 1, z: 0),
+            perspective: 0.5
         )
     }
 
@@ -133,34 +147,17 @@ struct FlashcardFrontView: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .opacity(isRevealed ? 0 : 1)
-        .rotation3DEffect(
-            .degrees(isRevealed ? -180 : 0),
-            axis: (x: 0, y: 1, z: 0),
-            perspective: 0.5
-        )
-        .accessibilityHidden(isRevealed)
-    }
-
-    // MARK: - Back Face
-
-    private var backFace: some View {
-        FlashcardBackView {
-            onRatingSelected()
-        }
-        .opacity(isRevealed ? 1 : 0)
-        .rotation3DEffect(
-            .degrees(isRevealed ? 0 : 180),
-            axis: (x: 0, y: 1, z: 0),
-            perspective: 0.5
-        )
-        .accessibilityHidden(!isRevealed)
     }
 
     // MARK: - Flip Animation
 
     private func flipCard() {
-        withAnimation(.spring(response: 0.6, dampingFraction: 0.8)) {
+        withAnimation(
+            .spring(
+                response: 0.6,
+                dampingFraction: 0.8
+            )
+        ) {
             isRevealed = true
         }
     }

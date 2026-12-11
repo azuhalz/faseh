@@ -39,7 +39,7 @@ struct SessionResultView: View {
 
     private var resultHeader: some View {
         VStack(spacing: AppSpacing.medium) {
-            Image(systemName: "trophy.fill")
+            Image(systemName: "list.bullet.clipboard.fill")
                 .font(.system(size: 100))
                 .foregroundStyle(Color("PrimaryBlue"))
 

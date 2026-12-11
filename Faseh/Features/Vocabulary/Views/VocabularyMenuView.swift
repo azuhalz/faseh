@@ -1,3 +1,4 @@
+
 //
 //  VocabularyMenuView.swift
 //  Faseh
@@ -8,6 +9,8 @@
 import SwiftUI
 
 struct VocabularyMenuView: View {
+
+    @State private var navigateToFlashcardFront = false
 
     var body: some View {
         ZStack(alignment: .bottom) {
@@ -37,6 +40,9 @@ struct VocabularyMenuView: View {
         .toolbar(.visible, for: .navigationBar)
         .toolbarBackground(.visible, for: .navigationBar)
         .toolbarBackground(Color("AppBackground"), for: .navigationBar)
+        .navigationDestination(isPresented: $navigateToFlashcardFront) {
+            FlashcardFrontView()
+        }
     }
 
     private var trophySection: some View {
@@ -91,12 +97,15 @@ struct VocabularyMenuView: View {
             style: .primary,
             horizontalPadding: AppSpacing.small,
             verticalPadding: AppSpacing.medium,
-            action: {}
+            action: {
+                navigateToFlashcardFront = true
+            }
         ) {
             VStack(spacing: AppSpacing.xSmall) {
                 Text("Start Study")
                 Text("(20 Words)")
-            }.font(AppTypography.title)
+            }
+            .font(AppTypography.title)
         }
     }
 }

@@ -13,6 +13,8 @@ struct FlashcardFrontView: View {
 
     @State private var isRevealed = false
 
+    let onRatingSelected: () -> Void
+
     private let currentWord = "Car"
 
     var body: some View {
@@ -47,10 +49,8 @@ struct FlashcardFrontView: View {
                         .font(.system(size: 25, weight: .medium))
                         .foregroundStyle(Color("DarkNavy"))
                         .frame(width: 32, height: 32)
-                        .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel("Close study session")
 
                 Spacer()
             }
@@ -60,7 +60,7 @@ struct FlashcardFrontView: View {
                     .font(AppTypography.subtitle)
                     .fontWeight(.bold)
                     .foregroundStyle(Color("DarkNavy"))
- 
+
                 Spacer()
 
                 Text("New")
@@ -92,9 +92,9 @@ struct FlashcardFrontView: View {
     private var flashcard: some View {
         ZStack {
             frontFace
-
             backFace
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Color.white)
         .clipShape(RoundedRectangle(cornerRadius: 30))
         .overlay {
@@ -122,7 +122,7 @@ struct FlashcardFrontView: View {
                     .foregroundStyle(Color("DarkNavy"))
 
                 Spacer()
-                
+
                 Text("Tap to reveal meaning")
                     .font(AppTypography.subtitle)
                     .foregroundStyle(Color("SecondaryText"))
@@ -145,16 +145,16 @@ struct FlashcardFrontView: View {
     // MARK: - Back Face
 
     private var backFace: some View {
-        FlashcardBackView()
-            .padding(AppSpacing.medium)
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .opacity(isRevealed ? 1 : 0)
-            .rotation3DEffect(
-                .degrees(isRevealed ? 0 : 180),
-                axis: (x: 0, y: 1, z: 0),
-                perspective: 0.5
-            )
-            .accessibilityHidden(!isRevealed)
+        FlashcardBackView {
+            onRatingSelected()
+        }
+        .opacity(isRevealed ? 1 : 0)
+        .rotation3DEffect(
+            .degrees(isRevealed ? 0 : 180),
+            axis: (x: 0, y: 1, z: 0),
+            perspective: 0.5
+        )
+        .accessibilityHidden(!isRevealed)
     }
 
     // MARK: - Flip Animation
@@ -168,6 +168,6 @@ struct FlashcardFrontView: View {
 
 #Preview {
     NavigationStack {
-        FlashcardFrontView()
+        FlashcardFrontView(onRatingSelected: {})
     }
 }

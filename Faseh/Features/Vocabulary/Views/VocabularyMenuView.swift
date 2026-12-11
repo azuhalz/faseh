@@ -9,8 +9,11 @@
 import SwiftUI
 
 struct VocabularyMenuView: View {
+    
+    @Environment(\.dismiss) private var dismiss
 
     @State private var navigateToFlashcardFront = false
+    @State private var navigateToSessionResult = false
 
     var body: some View {
         ZStack(alignment: .bottom) {
@@ -40,10 +43,23 @@ struct VocabularyMenuView: View {
         .toolbar(.visible, for: .navigationBar)
         .toolbarBackground(.visible, for: .navigationBar)
         .toolbarBackground(Color("AppBackground"), for: .navigationBar)
+
+        // Navigate to Flashcard
         .navigationDestination(isPresented: $navigateToFlashcardFront) {
-            FlashcardFrontView()
+            FlashcardFrontView {
+                navigateToSessionResult = true
+            }
+        }
+
+        // Navigate to Session Result
+        .navigationDestination(isPresented: $navigateToSessionResult) {
+            SessionResultView {
+                dismiss()
+            }
         }
     }
+
+    // MARK: - Trophy
 
     private var trophySection: some View {
         ZStack {
@@ -80,6 +96,8 @@ struct VocabularyMenuView: View {
         .accessibilityLabel("Trophy")
     }
 
+    // MARK: - Total Words
+
     private var totalWordsSection: some View {
         VStack(spacing: AppSpacing.medium) {
             Text("Total Words Learned")
@@ -91,6 +109,8 @@ struct VocabularyMenuView: View {
                 .foregroundStyle(Color("DarkNavy"))
         }
     }
+
+    // MARK: - Start Study
 
     private var startStudyButton: some View {
         AppButton(

@@ -11,6 +11,8 @@ struct FlashcardBackView: View {
 
     @State private var selectedRating: FlashcardRating?
 
+    let onRatingSelected: () -> Void
+
     var body: some View {
         VStack(spacing: 0) {
             wordInformationSection
@@ -19,7 +21,19 @@ struct FlashcardBackView: View {
 
             ratingSection
         }
+        .padding(AppSpacing.medium)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(Color.white)
+        .clipShape(RoundedRectangle(cornerRadius: 30))
+        .overlay {
+            RoundedRectangle(cornerRadius: 30)
+                .stroke(Color("LightBlue"), lineWidth: 1.5)
+        }
+        .shadow(
+            color: Color("PrimaryBlue").opacity(0.08),
+            radius: 12,
+            y: 5
+        )
     }
 
     // MARK: - Word Information
@@ -87,6 +101,7 @@ struct FlashcardBackView: View {
     private func ratingButton(_ rating: FlashcardRating) -> some View {
         Button {
             selectedRating = rating
+            onRatingSelected()
         } label: {
             VStack(spacing: AppSpacing.xSmall) {
                 Text(rating.title)
@@ -164,7 +179,7 @@ private enum FlashcardRating: String, CaseIterable, Identifiable {
 }
 
 #Preview {
-    FlashcardBackView()
+    FlashcardBackView(onRatingSelected: {})
         .padding()
         .background(Color("AppBackground"))
 }

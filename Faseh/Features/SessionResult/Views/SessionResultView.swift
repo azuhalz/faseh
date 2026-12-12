@@ -79,7 +79,7 @@ struct SessionResultView: View {
             resultCard(
                 value: "14",
                 title: "New Words",
-                icon: "sparkles"
+                icon: "star.fill"
             )
 
             resultCard(

@@ -9,7 +9,10 @@ import SwiftUI
 
 struct HomeView: View {
 
+    @Environment(\.dismiss) private var dismiss
+
     @State private var showVocabularyMenu = false
+    @State private var showProfile = false
 
     var body: some View {
         ZStack(alignment: .bottom) {
@@ -39,9 +42,12 @@ struct HomeView: View {
                 shouldReturnHome: $showVocabularyMenu
             )
         }
+        .navigationDestination(isPresented: $showProfile) {
+            ProfileView {
+                dismiss()
+            }
+        }
     }
-
-    // MARK: - Header
 
     private var headerSection: some View {
         HStack {
@@ -52,7 +58,7 @@ struct HomeView: View {
             Spacer()
 
             Button {
-                // Profile navigation will be implemented later.
+                showProfile = true
             } label: {
                 Image(systemName: "person.fill")
                     .font(.system(size: 23))
@@ -65,8 +71,6 @@ struct HomeView: View {
             .accessibilityLabel("Profile")
         }
     }
-
-    // MARK: - Learning Streak
 
     private var learningStreakCard: some View {
         HStack(spacing: AppSpacing.large) {
@@ -91,8 +95,6 @@ struct HomeView: View {
         .background(Color("LightBlue").opacity(0.75))
         .clipShape(RoundedRectangle(cornerRadius: 24))
     }
-
-    // MARK: - Features
 
     private var featureSection: some View {
         HStack(alignment: .top, spacing: AppSpacing.medium) {

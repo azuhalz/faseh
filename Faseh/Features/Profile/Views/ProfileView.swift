@@ -32,11 +32,11 @@ struct ProfileView: View {
 
                 menuSection
                     .padding(.top, 44)
+                
+                Spacer()
 
                 logoutButton
-                    .padding(.top, AppSpacing.large)
-
-                Spacer(minLength: 100)
+                    .padding(.bottom, AppSpacing.xLarge)
             }
             .padding(.horizontal, AppSpacing.large)
             .padding(.top, AppSpacing.xLarge)
@@ -72,7 +72,7 @@ struct ProfileView: View {
                 selectedPhoto: $selectedPhoto
             )
 
-            Text("Alex")
+            Text("Zuhal")
                 .font(AppTypography.largeTitle)
                 .foregroundStyle(Color("DarkNavy"))
         }

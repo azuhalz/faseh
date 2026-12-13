@@ -13,44 +13,13 @@ struct ProfileFormActions: View {
 
     var body: some View {
         HStack(spacing: AppSpacing.small) {
-            actionButton(
-                title: "Cancel",
-                background: Color("AppBackground"),
-                foreground: Color("PrimaryBlue"),
-                border: Color("PrimaryBlue"),
-                action: onCancel
-            )
+            AppButton(style: .outline, action: onCancel) {
+                Text("Cancel")
+            }
 
-            actionButton(
-                title: "Save",
-                background: Color("PrimaryBlue"),
-                foreground: .white,
-                border: .clear,
-                action: onSave
-            )
+            AppButton(style: .primary, action: onSave) {
+                Text("Save")
+            }
         }
-    }
-
-    private func actionButton(
-        title: String,
-        background: Color,
-        foreground: Color,
-        border: Color,
-        action: @escaping () -> Void
-    ) -> some View {
-        Button(action: action) {
-            Text(title)
-                .font(AppTypography.button)
-                .foregroundStyle(foreground)
-                .frame(maxWidth: .infinity)
-                .frame(height: 58)
-                .background(background)
-                .clipShape(RoundedRectangle(cornerRadius: 18))
-                .overlay {
-                    RoundedRectangle(cornerRadius: 18)
-                        .stroke(border, lineWidth: 1.5)
-                }
-        }
-        .buttonStyle(.plain)
     }
 }

@@ -1,8 +1,10 @@
+
 import SwiftUI
 
 enum AppButtonStyle {
     case primary
     case secondary
+    case outline
 }
 
 struct AppButton<Label: View>: View {
@@ -49,7 +51,7 @@ struct AppButton<Label: View>: View {
         switch style {
         case .primary:
             Color("PrimaryBlue")
-        case .secondary:
+        case .secondary, .outline:
             Color("AppBackground")
         }
     }
@@ -60,6 +62,8 @@ struct AppButton<Label: View>: View {
             .white
         case .secondary:
             Color("DarkNavy")
+        case .outline:
+            Color("PrimaryBlue")
         }
     }
 
@@ -69,36 +73,12 @@ struct AppButton<Label: View>: View {
             .clear
         case .secondary:
             Color("LightBlue")
+        case .outline:
+            Color("PrimaryBlue")
         }
     }
 
     private var borderWidth: CGFloat {
-        style == .secondary ? 1.5 : 0
+        style == .primary ? 0 : 1.5
     }
-}
-
-#Preview {
-    VStack(spacing: 16) {
-        AppButton(style: .primary, action: {}) {
-            Text("Sign In")
-        }
-
-        AppButton(style: .secondary, action: {}) {
-            Label("Continue with Google", systemImage: "globe")
-        }
-
-        AppButton(
-            style: .primary,
-            horizontalPadding: 24,
-            verticalPadding: 12,
-            action: {}
-        ) {
-            VStack(spacing: 4) {
-                Text("Start Study")
-                Text("(20 Words)")
-            }
-        }
-    }
-    .padding()
-    .background(Color("AppBackground"))
 }

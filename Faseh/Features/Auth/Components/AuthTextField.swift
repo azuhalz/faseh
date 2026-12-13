@@ -48,7 +48,9 @@ struct AuthTextField: View {
                 }
             }
             .font(AppTypography.body)
-            .foregroundStyle(Color("DarkNavy"))
+            .foregroundStyle(
+                isDisabled ? Color("SecondaryText") : Color("DarkNavy")
+            )
             .textInputAutocapitalization(
                 type == .name ? .words : .never
             )
@@ -72,15 +74,28 @@ struct AuthTextField: View {
                     isPasswordVisible ? "Hide password" : "Show password"
                 )
             }
+
+            if isDisabled {
+                Image(systemName: "lock.fill")
+                    .font(.system(size: 14))
+                    .foregroundStyle(Color("SecondaryText"))
+                    .accessibilityLabel("Read only")
+            }
         }
         .padding(.horizontal, AppSpacing.medium)
         .frame(height: 58)
-        .background(Color("AppBackground"))
+        .background(backgroundColor)
         .clipShape(RoundedRectangle(cornerRadius: 18))
         .overlay {
             RoundedRectangle(cornerRadius: 18)
                 .stroke(Color("LightBlue"), lineWidth: 1.5)
         }
+    }
+
+    private var backgroundColor: Color {
+        isDisabled
+            ? Color("LightBlue").opacity(0.3)
+            : Color("AppBackground")
     }
 
     private var keyboardType: UIKeyboardType {
@@ -95,21 +110,16 @@ struct AuthTextField: View {
 #Preview {
     VStack(spacing: 16) {
         AuthTextField(
+            placeholder: "Enter your name",
+            type: .name,
+            text: .constant("Zuhal")
+        )
+
+        AuthTextField(
             placeholder: "Email address",
             type: .email,
-            text: .constant("")
-        )
-
-        AuthTextField(
-            placeholder: "Password",
-            type: .password,
-            text: .constant("")
-        )
-
-        AuthTextField(
-            placeholder: "Confirm password",
-            type: .password,
-            text: .constant("")
+            isDisabled: true,
+            text: .constant("zuhal@example.com")
         )
     }
     .padding()

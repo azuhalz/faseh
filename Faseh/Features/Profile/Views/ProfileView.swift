@@ -9,30 +9,29 @@ import SwiftUI
 import PhotosUI
 
 struct ProfileView: View {
-
     let onLogout: () -> Void
 
     @State private var selectedPhoto: PhotosPickerItem?
     @State private var profileImage: UIImage?
+    @State private var profileName = "Zuhal"
 
     @State private var showLogoutConfirmation = false
-    @State private var showComingSoon = false
-    @State private var selectedOption = ""
+    @State private var showPersonalInformation = false
+    @State private var showChangePassword = false
+
+    private let email = "zuhal@example.com"
 
     var body: some View {
         ZStack(alignment: .bottom) {
-            Color("AppBackground")
-                .ignoresSafeArea()
-
-            AuthBottomWave()
-                .ignoresSafeArea(edges: .bottom)
+            Color("AppBackground").ignoresSafeArea()
+            AuthBottomWave().ignoresSafeArea(edges: .bottom)
 
             VStack(spacing: 0) {
                 profileHeader
 
                 menuSection
                     .padding(.top, 44)
-                
+
                 Spacer()
 
                 logoutButton
@@ -46,6 +45,17 @@ struct ProfileView: View {
         .toolbar(.visible, for: .navigationBar)
         .toolbarBackground(.visible, for: .navigationBar)
         .toolbarBackground(Color("AppBackground"), for: .navigationBar)
+        .navigationDestination(isPresented: $showPersonalInformation) {
+            PersonalInformationView(
+                profileName: $profileName,
+                profileImage: $profileImage,
+                selectedPhoto: $selectedPhoto,
+                email: email
+            )
+        }
+        .navigationDestination(isPresented: $showChangePassword) {
+            ChangePasswordView()
+        }
         .onChange(of: selectedPhoto) { _, newPhoto in
             loadProfileImage(from: newPhoto)
         }
@@ -58,11 +68,6 @@ struct ProfileView: View {
         } message: {
             Text("Are you sure you want to log out?")
         }
-        .alert("Coming Soon", isPresented: $showComingSoon) {
-            Button("OK", role: .cancel) {}
-        } message: {
-            Text("\(selectedOption) will be available soon.")
-        }
     }
 
     private var profileHeader: some View {
@@ -72,7 +77,7 @@ struct ProfileView: View {
                 selectedPhoto: $selectedPhoto
             )
 
-            Text("Zuhal")
+            Text(profileName)
                 .font(AppTypography.largeTitle)
                 .foregroundStyle(Color("DarkNavy"))
         }
@@ -84,7 +89,7 @@ struct ProfileView: View {
                 title: "Personal Information",
                 icon: "person.fill"
             ) {
-                showOption("Personal Information")
+                showPersonalInformation = true
             }
 
             Divider()
@@ -95,7 +100,7 @@ struct ProfileView: View {
                 title: "Change Password",
                 icon: "lock.fill"
             ) {
-                showOption("Change Password")
+                showChangePassword = true
             }
         }
         .padding(.horizontal, AppSpacing.medium)
@@ -131,11 +136,6 @@ struct ProfileView: View {
         .buttonStyle(.plain)
     }
 
-    private func showOption(_ option: String) {
-        selectedOption = option
-        showComingSoon = true
-    }
-
     private func loadProfileImage(from photo: PhotosPickerItem?) {
         guard let photo else { return }
 
@@ -157,4 +157,3 @@ struct ProfileView: View {
         ProfileView(onLogout: {})
     }
 }
-

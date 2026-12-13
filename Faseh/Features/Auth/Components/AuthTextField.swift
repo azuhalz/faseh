@@ -8,6 +8,7 @@
 import SwiftUI
 
 enum AuthTextFieldType {
+    case name
     case email
     case password
 }
@@ -15,9 +16,9 @@ enum AuthTextFieldType {
 struct AuthTextField: View {
     let placeholder: String
     let type: AuthTextFieldType
+    var isDisabled = false
 
     @Binding var text: String
-
     @State private var isPasswordVisible = false
 
     private var isPassword: Bool {
@@ -25,14 +26,18 @@ struct AuthTextField: View {
     }
 
     private var iconName: String {
-        isPassword ? "lock" : "envelope"
+        switch type {
+        case .name: "person"
+        case .email: "envelope"
+        case .password: "lock"
+        }
     }
 
     var body: some View {
         HStack(spacing: AppSpacing.medium) {
             Image(systemName: iconName)
                 .font(.system(size: 20))
-                .foregroundStyle(Color("DarkNavy"))
+                .foregroundStyle(Color("SecondaryText"))
                 .frame(width: 24)
 
             Group {
@@ -44,11 +49,12 @@ struct AuthTextField: View {
             }
             .font(AppTypography.body)
             .foregroundStyle(Color("DarkNavy"))
-            .textInputAutocapitalization(.never)
-            .autocorrectionDisabled()
-            .keyboardType(
-                type == .email ? .emailAddress : .default
+            .textInputAutocapitalization(
+                type == .name ? .words : .never
             )
+            .autocorrectionDisabled()
+            .keyboardType(keyboardType)
+            .disabled(isDisabled)
 
             if isPassword {
                 Button {
@@ -59,14 +65,11 @@ struct AuthTextField: View {
                             ? "eye"
                             : "eye.slash"
                     )
-                    .font(.system(size: 18))
                     .foregroundStyle(Color("SecondaryText"))
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(
-                    isPasswordVisible
-                        ? "Hide password"
-                        : "Show password"
+                    isPasswordVisible ? "Hide password" : "Show password"
                 )
             }
         }
@@ -77,6 +80,14 @@ struct AuthTextField: View {
         .overlay {
             RoundedRectangle(cornerRadius: 18)
                 .stroke(Color("LightBlue"), lineWidth: 1.5)
+        }
+    }
+
+    private var keyboardType: UIKeyboardType {
+        switch type {
+        case .name: .default
+        case .email: .emailAddress
+        case .password: .default
         }
     }
 }

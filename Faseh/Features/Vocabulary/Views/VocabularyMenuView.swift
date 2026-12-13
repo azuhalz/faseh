@@ -1,4 +1,3 @@
-
 //
 //  VocabularyMenuView.swift
 //  Faseh

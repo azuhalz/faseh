@@ -11,6 +11,7 @@
     ],
   },
   "files": [
+    { "path": "appflow.md", "target-membership": [ "Faseh/resources" ] },
     { "kind": "folder", "path": "Faseh", "target-membership": [ "Faseh" ] },
     {
       "kind": "group",

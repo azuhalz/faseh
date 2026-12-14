@@ -3,6 +3,7 @@
 Dokumen ini berisi aturan dan standar pengembangan aplikasi Faseh. Semua AI coding assistant dan developer wajib mengikuti aturan ini ketika membuat, mengubah, atau memperbaiki kode.
 
 Tujuan utama:
+
 - Menghasilkan kode yang clean, modular, dan mudah dipelihara.
 - Menerapkan separation of concerns dengan benar.
 - Menghindari duplikasi kode.
@@ -14,6 +15,8 @@ Tujuan utama:
 
 ## 1. Architecture & Project Structure
 
+Tambahkan atau sesuaikan aturan berikut:
+
 - Gunakan SwiftUI sebagai framework utama untuk UI.
 - Gunakan MVVM (Model-View-ViewModel) sebagai architectural pattern.
 - Gunakan Feature-Based Folder Structure.
@@ -21,9 +24,21 @@ Tujuan utama:
 - Pisahkan View, ViewModel, dan Model sesuai tanggung jawabnya.
 - Jangan mencampurkan business logic ke dalam View.
 - Jangan menempatkan seluruh Model atau ViewModel dalam satu folder global.
-- Gunakan folder Core untuk kode yang digunakan bersama oleh beberapa fitur.
-- Gunakan folder Data untuk mengelola komunikasi dengan backend dan pengelolaan data.
+- Gunakan folder `Core/` untuk shared infrastructure, design system, utilities, dan konfigurasi aplikasi.
+- Gunakan folder `Data/` untuk komunikasi dengan backend, repository, service, dan pengelolaan data.
+- Gunakan folder `Components/` untuk reusable UI components.
+- Tempatkan implementasi berdasarkan fitur di dalam `Features/`.
 - Hindari membuat abstraksi atau layer tambahan yang belum diperlukan.
+
+### Folder Responsibilities
+
+- `Core/`: komponen infrastruktur dan konfigurasi yang digunakan bersama.
+- `Data/`: pengelolaan data dan komunikasi dengan sumber data eksternal.
+- `Features/`: implementasi setiap fitur aplikasi.
+- `Components/`: reusable UI components.
+- `Resources/`: resource aplikasi yang bukan bagian dari implementasi fitur.
+
+Jangan membuat folder atau file kosong hanya untuk mengikuti contoh struktur.
 
 ## 2. Modularity & Separation of Concerns
 
@@ -49,6 +64,7 @@ Tujuan utama:
 ## 4. Design System & UI Consistency
 
 ### Colors
+
 - Semua warna aplikasi harus dikelola melalui `Assets.xcassets`.
 - Jangan menuliskan nilai warna secara langsung di dalam View.
 - Jangan membuat definisi warna baru di Swift file jika warna tersebut seharusnya dikelola melalui Assets.
@@ -58,18 +74,21 @@ Tujuan utama:
 - Jika warna baru memang diperlukan, tambahkan melalui Assets terlebih dahulu.
 
 ### Typography
+
 - Gunakan typography yang konsisten di seluruh aplikasi.
 - Gunakan `AppTypography.swift` sebagai tempat pengelolaan font dan text styles.
 - Jangan menentukan ukuran dan weight font secara acak di setiap View jika sudah tersedia style yang sesuai.
 - Gunakan semantic text styles jika memungkinkan.
 
 ### Spacing & Layout
+
 - Gunakan spacing yang konsisten.
 - Kelola nilai spacing yang sering digunakan melalui `AppSpacing.swift`.
 - Hindari penggunaan padding dan frame secara berlebihan.
 - Pastikan layout responsif terhadap berbagai ukuran layar iPhone.
 
 ### UI Components
+
 - Pertahankan gaya visual Faseh yang minimalis, bersih, dan elegan.
 - Gunakan identitas visual Sky Blue, putih, dan dark navy.
 - Gunakan corner radius, shadow, border, dan spacing secara konsisten.
@@ -114,15 +133,30 @@ Tujuan utama:
 ## 8. Supabase Integration
 
 - Gunakan Supabase sebagai backend dan PostgreSQL database.
-- Pisahkan komunikasi Supabase ke dalam Data/Services atau Data/Repositories.
+- Simpan konfigurasi dan inisialisasi Supabase di `Core/Supabase/`.
+- Gunakan `Data/Repositories/` untuk mengelola akses data dan komunikasi dengan Supabase.
+- Gunakan `Data/Services/` untuk layanan eksternal atau proses data yang membutuhkan tanggung jawab terpisah.
 - Jangan mengakses Supabase secara langsung dari View.
-- Jangan menaruh Supabase query di dalam ViewModel jika tanggung jawabnya lebih tepat berada di Repository.
+- Jangan menempatkan query database di dalam ViewModel jika tanggung jawabnya lebih tepat berada di Repository.
+- ViewModel berkomunikasi dengan Repository melalui dependency yang sesuai.
 - Gunakan Supabase Auth untuk autentikasi pengguna.
 - Gunakan Row Level Security (RLS) untuk melindungi data pengguna.
 - Pastikan pengguna hanya dapat mengakses data yang menjadi haknya.
 - Jangan pernah menyimpan service role key atau secret key di aplikasi iOS.
 - Jangan menuliskan credential, password, token, atau informasi sensitif secara hardcoded.
 - Tangani kegagalan koneksi dan error dari Supabase dengan baik.
+- Gunakan RPC untuk operasi database yang membutuhkan validasi dan konsistensi transaksi di backend.
+- Jangan memindahkan business logic penting ke client jika logic tersebut harus dijamin oleh database.
+
+### Data Access Flow
+
+Alur komunikasi data yang disarankan:
+
+`View → ViewModel → Repository → Supabase`
+
+Repository bertanggung jawab mengelola akses data. ViewModel bertanggung jawab mengelola state dan business logic yang berkaitan dengan tampilan.
+
+Jangan membuat Service atau Repository tambahan jika tanggung jawabnya belum diperlukan.
 
 ## 9. Naming Convention
 

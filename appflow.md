@@ -1530,48 +1530,131 @@ Pertahankan struktur navigasi yang sederhana dan sesuai dengan flow aplikasi.
 
 # 20. Suggested Project Structure
 
-Struktur berikut merupakan panduan arsitektur. Sesuaikan dengan struktur project yang sudah ada dan jangan merusak implementasi yang telah berjalan.
+Struktur berikut merupakan panduan arsitektur project Faseh.
+
+Struktur harus mengikuti prinsip feature-based architecture, MVVM, dan separation of concerns.
+
+Folder `supabase/` berada di root repository karena digunakan untuk mengelola konfigurasi Supabase CLI, database migrations, dan kebutuhan backend lainnya. Folder tersebut bukan bagian dari source code aplikasi iOS.
 
 ```text
-Faseh/
-├── App/
+faseh/
 │
-├── Core/
-│   ├── Theme/
-│   │   ├── AppTypography.swift
-│   │   └── AppSpacing.swift
+├── Faseh/
+│   ├── Assets.xcassets/
 │   │
-│   ├── Network/
-│   ├── Supabase/
-│   ├── Utilities/
-│   └── Extensions/
+│   ├── Core/
+│   │   ├── Theme/
+│   │   │   ├── AppTypography.swift
+│   │   │   └── AppSpacing.swift
+│   │   │
+│   │   ├── Utilities/
+│   │   └── Extensions/
+│   │
+│   ├── Data/
+│   │   ├── Repositories/
+│   │   └── Services/
+│   │
+│   ├── Components/
+│   │
+│   ├── Features/
+│   │   ├── Auth/
+│   │   │   ├── Components/
+│   │   │   ├── Models/
+│   │   │   ├── ViewModels/
+│   │   │   └── Views/
+│   │   │
+│   │   ├── Home/
+│   │   │
+│   │   ├── Vocabulary/
+│   │   │
+│   │   ├── Flashcard/
+│   │   │
+│   │   ├── SessionResult/
+│   │   │
+│   │   └── Profile/
+│   │
+│   ├── ContentView.swift
+│   └── FasehApp.swift
 │
-├── Components/
+├── supabase/
+│   ├── migrations/
+│   ├── config.jsonc
+│   └── seed.sql
 │
-├── Features/
-│   ├── Authentication/
-│   │   ├── Login/
-│   │   ├── Register/
-│   │   └── ResetPassword/
-│   │
-│   ├── Home/
-│   │
-│   ├── Vocabulary/
-│   │
-│   ├── StudySession/
-│   │
-│   ├── SessionResult/
-│   │
-│   └── Profile/
-│
-└── Resources/
+├── Faseh.xcodeproj/
+├── .gitignore
+├── appflow.md
+└── rules.md
 ```
 
-Setiap feature dapat memiliki Model, View, dan ViewModel sesuai kebutuhan.
+## 20.1 Folder Responsibilities
 
-Jangan membuat file kosong atau layer yang tidak diperlukan.
+### Core/
 
----
+Berisi infrastruktur dan kode pendukung yang digunakan oleh beberapa fitur aplikasi.
+
+Contoh:
+
+- `Theme/`: typography dan spacing.
+- `Utilities/`: helper dan utility functions.
+- `Extensions/`: reusable Swift extensions.
+
+### Data/
+
+Berisi implementasi pengelolaan data dan komunikasi dengan backend.
+
+- `Repositories/`: mengelola akses data dan menjadi perantara antara ViewModel dengan sumber data.
+- `Services/`: menangani layanan eksternal dan proses khusus yang membutuhkan tanggung jawab terpisah.
+
+### Components/
+
+Berisi reusable UI components yang digunakan oleh beberapa fitur.
+
+### Features/
+
+Berisi implementasi setiap fitur aplikasi.
+
+Setiap fitur dapat memiliki folder:
+
+- `Models/`
+- `ViewModels/`
+- `Views/`
+- `Components/`
+
+Buat folder tersebut hanya jika memang diperlukan oleh fitur terkait.
+
+### supabase/
+
+Berada di root repository dan digunakan untuk kebutuhan backend Supabase.
+
+Contoh:
+
+- `migrations/`: database migrations.
+- `config.jsonc`: konfigurasi Supabase CLI.
+- `seed.sql`: data awal database jika diperlukan.
+
+Folder ini tidak dimasukkan ke dalam target source code aplikasi iOS.
+
+## 20.2 Architecture Guidelines
+
+Alur komunikasi data yang disarankan:
+
+`View → ViewModel → Repository → Service / Supabase`
+
+Ketentuan:
+
+- View hanya bertanggung jawab terhadap UI dan interaksi pengguna.
+- ViewModel mengelola UI state dan business logic yang berkaitan dengan fitur.
+- Repository mengelola akses dan pengambilan data.
+- Service menangani proses atau integrasi eksternal jika diperlukan.
+- Supabase menjadi backend utama aplikasi.
+- Database migrations dikelola melalui Supabase CLI.
+
+Tidak semua fitur harus memiliki Model, ViewModel, Repository, atau Service sendiri.
+
+Jangan membuat folder, file, atau abstraction yang belum memiliki kebutuhan jelas.
+
+Struktur project dapat berkembang sesuai kebutuhan implementasi, tetapi tetap harus mengikuti prinsip separation of concerns dan feature-based architecture.
 
 # 21. Implementation Guidelines for AI Developers
 

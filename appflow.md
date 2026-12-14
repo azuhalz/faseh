@@ -1,6 +1,6 @@
 # Faseh — App Flow & Product Specification
 
-> Dokumen ini merupakan sumber utama (*single source of truth*) untuk pengembangan aplikasi Faseh. Seluruh implementasi frontend, backend, database, dan business logic harus mengikuti spesifikasi ini.
+> Dokumen ini merupakan sumber utama (_single source of truth_) untuk pengembangan aplikasi Faseh. Seluruh implementasi frontend, backend, database, dan business logic harus mengikuti spesifikasi ini.
 >
 > Jika ada kebutuhan yang belum dijelaskan, jangan membuat asumsi yang mengubah perilaku produk. Tanyakan terlebih dahulu.
 
@@ -15,6 +15,7 @@ Faseh adalah aplikasi pembelajaran kosakata bahasa Inggris menggunakan metode fl
 Nama Faseh merupakan permainan kata dari kata "Fasih".
 
 Tujuan utama aplikasi:
+
 - Membantu pengguna mempelajari kosakata bahasa Inggris.
 - Membantu pengguna mengingat kosakata melalui spaced repetition.
 - Memberikan pengalaman belajar yang sederhana dan konsisten.
@@ -22,17 +23,17 @@ Tujuan utama aplikasi:
 
 ## 1.2 Technology Stack
 
-| Area | Technology |
-|---|---|
-| Platform | iOS |
-| Language | Swift |
-| UI Framework | SwiftUI |
-| Architecture | MVVM |
-| Backend | Supabase |
-| Authentication | Supabase Auth |
-| Database | PostgreSQL (Supabase) |
-| File Storage | Supabase Storage |
-| Backend Logic | PostgreSQL Functions / RPC dan Supabase Edge Functions jika diperlukan |
+| Area           | Technology                                                             |
+| -------------- | ---------------------------------------------------------------------- |
+| Platform       | iOS                                                                    |
+| Language       | Swift                                                                  |
+| UI Framework   | SwiftUI                                                                |
+| Architecture   | MVVM                                                                   |
+| Backend        | Supabase                                                               |
+| Authentication | Supabase Auth                                                          |
+| Database       | PostgreSQL (Supabase)                                                  |
+| File Storage   | Supabase Storage                                                       |
+| Backend Logic  | PostgreSQL Functions / RPC dan Supabase Edge Functions jika diperlukan |
 
 Tidak perlu membuat custom Go backend untuk versi awal.
 
@@ -200,7 +201,7 @@ Menampilkan jumlah kosakata unik yang sudah pernah dipelajari pengguna.
 
 Satu kata hanya dihitung satu kali, meskipun pengguna mempelajarinya berkali-kali.
 
-Sumber perhitungan adalah data `user_word_progress`.
+Sumber perhitungan adalah jumlah record pada `user_word_progress` milik pengguna.
 
 ---
 
@@ -213,6 +214,8 @@ Faseh menggunakan shared vocabulary dataset sebanyak 3.000 kata bahasa Inggris.
 Semua pengguna menggunakan master vocabulary yang sama.
 
 Jangan membuat salinan 3.000 kata untuk setiap pengguna.
+
+Urutan dataset mengikuti urutan frekuensi kosakata Oxford. Kata yang lebih umum ditempatkan lebih awal.
 
 ## 6.2 Word Information
 
@@ -248,7 +251,7 @@ Setiap kata memiliki salah satu status berikut berdasarkan progress pengguna:
 
 ### New Word
 
-Kata yang belum pernah memiliki progress untuk pengguna.
+Kata yang belum memiliki record di `user_word_progress` milik pengguna.
 
 Kata baru belum dihitung sebagai learned sampai rating pertamanya berhasil disimpan.
 
@@ -313,21 +316,33 @@ Urutan prioritas pemilihan kata:
 
 Pilih kata yang belum memiliki record di `user_word_progress`.
 
+Urutkan berdasarkan `words.id ASC`.
+
+Dataset disusun berdasarkan frekuensi kata Oxford, sehingga kata yang lebih umum dipilih terlebih dahulu.
+
 ### Priority 2 — Due Words
 
 Jika jumlah New Words belum mencapai 20, ambil Due Words.
 
-Urutkan berdasarkan `next_review_at ASC`.
+Urutkan berdasarkan:
+
+`next_review_at ASC`
 
 Artinya, kata yang paling lama melewati jadwal review dipilih terlebih dahulu.
+
+Jika memiliki waktu review yang sama, gunakan `words.id ASC` sebagai urutan tambahan.
 
 ### Priority 3 — Upcoming Words
 
 Jika jumlah New Words dan Due Words masih belum mencapai 20, ambil Upcoming Words.
 
-Urutkan berdasarkan `next_review_at ASC`.
+Urutkan berdasarkan:
+
+`next_review_at ASC`
 
 Artinya, kata dengan jadwal review paling dekat dipilih terlebih dahulu.
+
+Jika memiliki waktu review yang sama, gunakan `words.id ASC` sebagai urutan tambahan.
 
 Upcoming Words boleh dipelajari lebih awal.
 
@@ -342,7 +357,7 @@ Contoh:
 - Tersedia 20 kata: sesi berisi 20 kata.
 - Tersedia 12 kata: sesi berisi 12 kata.
 - Tersedia 3 kata: sesi berisi 3 kata.
-- Tidak tersedia kata: tampilkan empty state bahwa tidak ada kata untuk dipelajari saat ini.
+- Tidak tersedia kata: kembalikan status `no_words`.
 
 Jangan menduplikasi kata hanya untuk memenuhi target 20.
 
@@ -353,8 +368,13 @@ Jika seluruh 3.000 kata sudah memiliki progress:
 - Tidak ada New Words.
 - Sistem memilih Due Words terlebih dahulu.
 - Jika Due Words kurang dari 20, sistem mengisi sisanya dengan Upcoming Words.
-- Jika seluruh kata masih Upcoming, sistem dapat mengambil kata dengan jadwal review terdekat.
-- Jika seluruh kata tidak tersedia untuk dipilih, tampilkan empty state.
+- Jika seluruh kata masih Upcoming, sistem mengambil kata dengan jadwal review terdekat.
+
+Selama master vocabulary masih berisi kata, sistem dapat mengambil kata dari kategori Due atau Upcoming.
+
+Tidak perlu membuat kondisi khusus bahwa pengguna tidak memiliki kata untuk dipelajari hanya karena seluruh kata sudah pernah dipelajari.
+
+Jika master vocabulary kosong, RPC dapat mengembalikan status `no_words`.
 
 ---
 
@@ -362,20 +382,21 @@ Jika seluruh 3.000 kata sudah memiliki progress:
 
 ## 8.1 Session Creation
 
-Session harus dibuat secara atomic menggunakan PostgreSQL transaction atau RPC.
+Session dibuat secara atomic menggunakan PostgreSQL transaction melalui RPC `start_study_session()`.
 
 Proses:
 
-1. Validasi pengguna yang sedang login.
-2. Periksa apakah pengguna memiliki sesi aktif.
-3. Jika ada, kembalikan sesi aktif tersebut.
-4. Jika tidak ada, pilih maksimal 20 kata berdasarkan prioritas.
-5. Buat record di `study_sessions`.
-6. Simpan seluruh kata terpilih di `study_session_words`.
-7. Simpan posisi setiap kata.
-8. Simpan tipe kata: `new` atau `review`.
-9. Setiap kata memiliki status awal `pending`.
-10. Kembalikan informasi sesi kepada aplikasi.
+1. Validasi pengguna yang sedang login menggunakan `auth.uid()`.
+2. Lock row pengguna pada `auth.users` menggunakan `FOR UPDATE`.
+3. Periksa apakah pengguna memiliki sesi aktif.
+4. Jika ada, kembalikan sesi aktif tersebut.
+5. Jika tidak ada, pilih maksimal 20 kata berdasarkan prioritas.
+6. Buat record di `study_sessions`.
+7. Simpan seluruh kata terpilih di `study_session_words`.
+8. Simpan posisi setiap kata.
+9. Simpan tipe kata: `new` atau `review`.
+10. Setiap kata memiliki status awal `pending`.
+11. Kembalikan informasi sesi kepada aplikasi.
 
 Pembuatan sesi dan pemilihan kata harus berada dalam satu transaksi.
 
@@ -395,6 +416,8 @@ Snapshot meliputi:
 Tujuannya agar urutan dan isi sesi tidak berubah ketika pengguna melanjutkan sesi.
 
 Jangan melakukan pemilihan ulang kata saat resume.
+
+Informasi vocabulary seperti word, meaning, part of speech, dan example sentence tetap dibaca dari tabel `words` berdasarkan `word_id`.
 
 ## 8.3 Session Status
 
@@ -491,11 +514,11 @@ Pengguna dapat memilih:
 Setiap rating memiliki interval review tetap.
 
 | Rating | Next Review |
-|---|---|
-| Again | 1 day |
-| Hard | 2 days |
-| Good | 7 days |
-| Easy | 30 days |
+| ------ | ----------- |
+| Again  | 1 day       |
+| Hard   | 2 days      |
+| Good   | 7 days      |
+| Easy   | 30 days     |
 
 Interval dihitung dari waktu rating berhasil disimpan.
 
@@ -503,18 +526,33 @@ Gunakan timestamp aktual dari server sebagai acuan waktu.
 
 ## 9.4 Rating Submission
 
-Ketika pengguna memilih rating:
+Ketika pengguna memilih rating, aplikasi memanggil RPC `submit_word_rating()`.
 
-1. Aplikasi mengirim rating ke backend.
-2. Backend memvalidasi sesi.
-3. Backend memvalidasi kepemilikan kata dalam sesi.
-4. Backend memastikan kata masih berstatus pending.
-5. Backend menyimpan rating.
-6. Backend membuat atau memperbarui `user_word_progress`.
-7. Backend memperbarui jumlah kata yang selesai.
-8. Backend memeriksa apakah seluruh kata dalam sesi sudah selesai.
-9. Jika semua selesai, backend mengubah status sesi menjadi completed.
-10. Backend mengembalikan hasil operasi kepada aplikasi.
+RPC menerima:
+
+- `p_session_id`
+- `p_word_id`
+- `p_rating`
+- `p_timezone`
+
+Proses:
+
+1. Validasi pengguna yang sedang login menggunakan `auth.uid()`.
+2. Lock row pengguna pada `auth.users` menggunakan `FOR UPDATE`.
+3. Validasi bahwa sesi dimiliki oleh pengguna tersebut.
+4. Validasi bahwa sesi masih berstatus `in_progress`.
+5. Validasi bahwa kata termasuk dalam session snapshot.
+6. Lock record kata pada `study_session_words`.
+7. Pastikan kata masih berstatus `pending`.
+8. Simpan rating pada `study_session_words`.
+9. Buat atau perbarui `user_word_progress`.
+10. Perbarui `last_rating`.
+11. Perbarui `last_reviewed_at`.
+12. Hitung dan perbarui `next_review_at`.
+13. Periksa jumlah kata yang sudah selesai.
+14. Jika seluruh kata selesai, ubah status sesi menjadi `completed`.
+15. Jika sesi selesai, simpan completion metadata dan durasi.
+16. Kembalikan hasil operasi kepada aplikasi.
 
 Semua langkah tersebut harus dilakukan dalam satu transaksi.
 
@@ -525,15 +563,21 @@ Jika salah satu langkah gagal, seluruh transaksi harus rollback.
 Setelah rating berhasil disimpan:
 
 - `last_rating` diperbarui.
-- `review_count` bertambah satu.
 - `last_reviewed_at` diperbarui.
 - `next_review_at` dihitung ulang.
+- `updated_at` diperbarui.
 
 Jika kata belum pernah memiliki progress, buat record baru.
 
 Jika kata sudah memiliki progress, perbarui record yang sama.
 
-Gunakan unique constraint pada `(user_id, word_id)`.
+Gunakan composite primary key:
+
+`PRIMARY KEY (user_id, word_id)`
+
+Tidak menggunakan kolom `review_count`.
+
+Jumlah kata yang pernah dipelajari pengguna dihitung dari jumlah record pada `user_word_progress`.
 
 ## 9.6 Immediate Persistence
 
@@ -549,13 +593,31 @@ Satu kata dalam satu sesi hanya boleh diselesaikan satu kali.
 
 Backend harus mencegah:
 
-- Rating yang sama tersimpan dua kali.
-- `review_count` bertambah dua kali karena retry.
+- Rating yang sama diproses berulang kali.
+- Progress diperbarui dua kali karena retry.
 - Kata completed diproses kembali.
+- Request berbeda mengubah rating yang sudah tersimpan.
 
-Gunakan validasi status kata dan mekanisme transaksi yang aman.
+Jika request dikirim ulang akibat network retry:
 
-Jika request dikirim ulang akibat network retry, backend harus memeriksa status tersimpan sebelum melakukan perubahan.
+### Same Rating
+
+Jika kata sudah completed dan rating yang dikirim sama dengan rating tersimpan:
+
+- Jangan memperbarui progress lagi.
+- Jangan menghitung ulang jadwal review.
+- Jangan mengubah waktu review.
+- Kembalikan respons sukses dengan `already_submitted = true`.
+
+### Different Rating
+
+Jika kata sudah completed tetapi rating yang dikirim berbeda:
+
+- Tolak request.
+- Jangan mengubah rating sebelumnya.
+- Jangan mengubah user progress.
+
+Validasi status dan locking harus dilakukan di dalam transaksi.
 
 ## 9.8 Network Failure
 
@@ -568,6 +630,8 @@ Jika rating gagal disimpan:
 - Jangan menganggap rating berhasil sebelum server mengonfirmasi.
 
 Jika respons server tidak diterima dan status penyimpanan tidak diketahui, periksa status kata di server sebelum mengirim perubahan kembali.
+
+Jika server mengonfirmasi bahwa rating sudah tersimpan, aplikasi dapat melanjutkan tanpa mengirim perubahan kedua.
 
 ---
 
@@ -599,6 +663,8 @@ Session Result menampilkan:
 
 Jumlah seluruh kata yang terdapat dalam sesi.
 
+Sumber: jumlah record pada `study_session_words`.
+
 ### New Words
 
 Jumlah kata yang memiliki `word_type = new` pada session snapshot.
@@ -617,7 +683,9 @@ Durasi sesi dihitung berdasarkan:
 
 `completed_at - started_at`
 
-Simpan durasi dalam detik jika diperlukan untuk kebutuhan UI atau statistik.
+Simpan durasi dalam detik pada `study_sessions.duration_seconds`.
+
+Durasi mencakup waktu ketika aplikasi ditutup atau pengguna meninggalkan sesi.
 
 ### Accuracy
 
@@ -626,11 +694,11 @@ Accuracy dihitung dari rating yang diberikan pengguna.
 Gunakan sistem poin berikut:
 
 | Rating | Points |
-|---|---:|
-| Easy | 5 |
-| Good | 4 |
-| Hard | 3 |
-| Again | 2 |
+| ------ | -----: |
+| Easy   |      5 |
+| Good   |      4 |
+| Hard   |      3 |
+| Again  |      2 |
 
 Formula:
 
@@ -657,7 +725,7 @@ Jika sesi hanya memiliki 10 kata, maximum possible points adalah 50.
 
 Contoh: total poin 40 dari 50 berarti Accuracy 80%.
 
-Tampilkan hasil sebagai persentase.
+Tampilkan hasil sebagai persentase dengan dua angka desimal jika diperlukan.
 
 **Catatan:** Accuracy merupakan skor berdasarkan penilaian mandiri pengguna, bukan hasil tes objektif yang memverifikasi kemampuan pengguna.
 
@@ -669,7 +737,7 @@ Jangan menyimpan nilai `accuracy_score` sebagai kolom khusus di database.
 
 Data rating masing-masing kata tetap disimpan di `study_session_words`.
 
-Perhitungan Accuracy dilakukan berdasarkan rating tersebut ketika hasil sesi ditampilkan.
+Perhitungan Accuracy dilakukan berdasarkan rating tersebut ketika hasil sesi diminta.
 
 ## 10.4 Session Completion
 
@@ -679,9 +747,41 @@ Ketika sesi selesai:
 
 - Set `status = completed`.
 - Set `completed_at`.
-- Simpan atau hitung durasi sesi.
-- Perbarui streak.
-- Kembalikan informasi hasil sesi.
+- Set `duration_seconds`.
+- Simpan `completion_timezone`.
+- Simpan `activity_date`.
+- Kembalikan informasi penyelesaian sesi.
+
+Streak dihitung secara terpisah melalui RPC `get_user_learning_stats()`.
+
+`submit_word_rating()` tidak memperbarui counter streak karena streak tidak disimpan sebagai counter di database.
+
+## 10.5 Fetch Session Result
+
+Gunakan RPC `get_study_session_result(p_session_id)` untuk mengambil hasil sesi.
+
+RPC hanya boleh mengembalikan hasil jika:
+
+- Pengguna sudah terautentikasi.
+- Sesi dimiliki oleh pengguna yang sedang login.
+- Status sesi adalah `completed`.
+- Seluruh kata dalam session snapshot sudah completed.
+
+RPC menghitung:
+
+- Total Words
+- New Words
+- Review Words
+- Duration
+- Accuracy
+
+Jumlah New Words dan Review Words berasal dari `study_session_words`.
+
+Accuracy dihitung dari rating pada `study_session_words`.
+
+Tidak perlu menyimpan nilai Accuracy secara permanen.
+
+RPC harus dapat dipanggil kembali jika aplikasi mengalami gangguan setelah rating terakhir berhasil disimpan.
 
 ---
 
@@ -709,55 +809,83 @@ Jika pengguna menyelesaikan beberapa sesi dalam satu hari:
 Jika pengguna melewatkan satu hari:
 
 - Streak terputus.
-- Streak kembali menjadi 0.
+- Current Streak kembali menjadi 0.
 - Setelah pengguna menyelesaikan sesi berikutnya, streak dimulai kembali dari 1.
 
 Contoh:
 
-| Day | Activity | Streak |
-|---|---|---:|
-| Monday | Complete session | 1 |
-| Tuesday | Complete session | 2 |
-| Wednesday | No activity | 0 |
-| Thursday | Complete session | 1 |
-| Friday | Complete session | 2 |
+| Day       | Activity         | Streak |
+| --------- | ---------------- | -----: |
+| Monday    | Complete session |      1 |
+| Tuesday   | Complete session |      2 |
+| Wednesday | No activity      |      0 |
+| Thursday  | Complete session |      1 |
+| Friday    | Complete session |      2 |
 
 ## 11.4 Timezone Rules
 
-Gunakan timezone perangkat saat ini untuk menentukan tanggal aktivitas.
+Gunakan timezone perangkat saat ini untuk menghitung streak.
 
-Ketika pengguna menyelesaikan sesi:
+Setiap kali aplikasi meminta learning statistics, kirim timezone perangkat saat ini ke RPC `get_user_learning_stats(p_timezone)`.
 
-1. Aplikasi mengirim timezone perangkat saat itu.
-2. Backend memvalidasi dan menyimpan timezone.
-3. Backend menentukan tanggal aktivitas berdasarkan timezone tersebut.
-4. Backend memperbarui streak berdasarkan tanggal aktivitas.
-5. Data sesi tetap menyimpan timezone saat sesi diselesaikan.
+Backend menggunakan timezone tersebut untuk menghitung tanggal lokal dari seluruh `completed_at` pada sesi yang sudah selesai.
+
+Artinya, streak dihitung ulang berdasarkan timezone perangkat saat ini, termasuk riwayat sesi sebelumnya.
 
 Contoh:
 
 - Pengguna menyelesaikan sesi di Indonesia menggunakan WIB.
 - Pengguna kemudian bepergian ke Jepang.
 - Pengguna menyelesaikan sesi berikutnya menggunakan JST.
-- Aktivitas berikutnya menggunakan timezone perangkat yang baru.
-- Data sesi sebelumnya tetap menyimpan WIB.
+- Saat learning statistics diminta, seluruh riwayat `completed_at` dikonversi menggunakan timezone perangkat saat ini.
+- Streak dihitung berdasarkan tanggal lokal yang dihasilkan dari timezone tersebut.
+
+Metadata timezone ketika sesi selesai tetap disimpan dan tidak diubah.
 
 Simpan timestamp sebagai `TIMESTAMPTZ` dalam database.
 
 Simpan timezone sebagai identifier yang valid, misalnya `Asia/Jakarta` atau `Asia/Tokyo`, bukan hanya offset seperti `+07:00`.
 
-Gunakan tanggal lokal berdasarkan timezone saat sesi selesai untuk menentukan hari aktivitas.
+### Completion Metadata
+
+Ketika sesi selesai, simpan:
+
+- `completion_timezone`: timezone perangkat ketika sesi diselesaikan.
+- `activity_date`: tanggal lokal ketika sesi diselesaikan berdasarkan `completion_timezone`.
+
+Kedua nilai tersebut merupakan metadata historis sesi.
+
+Keduanya tidak menjadi sumber utama perhitungan Current Streak.
+
+### Current Streak Calculation
+
+RPC `get_user_learning_stats(p_timezone)` melakukan:
+
+1. Validasi pengguna.
+2. Validasi timezone.
+3. Mengambil waktu server saat ini.
+4. Menghitung tanggal lokal saat ini menggunakan timezone yang dikirim.
+5. Mengambil seluruh sesi yang sudah completed milik pengguna.
+6. Mengonversi setiap `completed_at` ke tanggal lokal berdasarkan timezone saat ini.
+7. Menghilangkan tanggal duplikat.
+8. Menghitung rangkaian tanggal aktivitas yang berurutan.
+9. Jika aktivitas terakhir bukan hari ini atau kemarin, Current Streak adalah 0.
+
+Satu tanggal lokal hanya dihitung satu kali meskipun pengguna menyelesaikan beberapa sesi pada tanggal tersebut.
 
 ## 11.5 Streak Persistence
 
-Streak harus tetap tersimpan ketika pengguna:
+Streak harus tetap konsisten ketika pengguna:
 
 - Logout.
 - Mengganti perangkat.
 - Menutup aplikasi.
 - Menginstal ulang aplikasi.
+- Bepergian ke timezone lain.
 
-Streak tidak boleh hanya disimpan menggunakan local state.
+Streak dihitung dari data sesi yang tersimpan di Supabase.
+
+Jangan menyimpan Current Streak hanya menggunakan local state atau counter di aplikasi.
 
 ---
 
@@ -784,123 +912,156 @@ Jangan menghapus data sesi yang sudah selesai hanya karena tidak ada halaman Stu
 
 Database harus mengikuti prinsip normalisasi dan menjaga konsistensi data.
 
-Berikut tabel utama yang dibutuhkan.
+Berikut struktur tabel utama yang digunakan oleh migration saat ini.
 
 ## 13.1 profiles
 
 Menyimpan informasi profil pengguna.
 
-| Column | Type | Description |
-|---|---|---|
-| id | UUID | Primary key, references auth.users.id |
-| full_name | TEXT | Nama pengguna |
-| avatar_url | TEXT | Path atau URL avatar |
-| created_at | TIMESTAMPTZ | Waktu dibuat |
-| updated_at | TIMESTAMPTZ | Waktu diperbarui |
+| Column     | Type        | Description                           |
+| ---------- | ----------- | ------------------------------------- |
+| id         | UUID        | Primary key, references auth.users.id |
+| full_name  | TEXT        | Nama pengguna, default empty string   |
+| avatar_url | TEXT        | Path atau URL avatar, nullable        |
+| created_at | TIMESTAMPTZ | Waktu dibuat                          |
+| updated_at | TIMESTAMPTZ | Waktu diperbarui                      |
 
-Relasi:
+Relationship:
 
 `profiles.id → auth.users.id`
 
 Satu pengguna memiliki satu profile.
 
+Profile dibuat secara otomatis melalui trigger ketika user baru dibuat di Supabase Auth.
+
 ## 13.2 words
 
 Menyimpan master vocabulary.
 
-| Column | Type | Description |
-|---|---|---|
-| id | BIGINT | Primary key |
-| word | TEXT | English word |
-| meaning | TEXT | Indonesian meaning |
-| part_of_speech | TEXT | Part of speech |
-| example_sentence | TEXT | Example sentence |
-| example_translation | TEXT | Example translation |
-| created_at | TIMESTAMPTZ | Waktu dibuat |
+| Column              | Type        | Description                     |
+| ------------------- | ----------- | ------------------------------- |
+| id                  | BIGINT      | Primary key, generated identity |
+| word                | TEXT        | English word, unique            |
+| meaning             | TEXT        | Indonesian meaning              |
+| part_of_speech      | TEXT        | Part of speech                  |
+| example_sentence    | TEXT        | Example sentence                |
+| example_translation | TEXT        | Example translation             |
+| created_at          | TIMESTAMPTZ | Waktu dibuat                    |
 
 Tabel ini bersifat global.
 
 Jangan menyalin master vocabulary untuk setiap pengguna.
 
+`id` menggunakan identity column.
+
+Dataset sebaiknya dimasukkan sesuai urutan frekuensi Oxford agar urutan ID dapat digunakan untuk pemilihan New Words.
+
 ## 13.3 user_word_progress
 
 Menyimpan progress setiap pengguna untuk setiap kata.
 
-| Column | Type | Description |
-|---|---|---|
-| id | UUID | Primary key |
-| user_id | UUID | References auth.users.id |
-| word_id | BIGINT | References words.id |
-| last_rating | TEXT | Rating terakhir |
-| review_count | INTEGER | Jumlah rating yang berhasil disimpan |
-| next_review_at | TIMESTAMPTZ | Jadwal review berikutnya |
-| last_reviewed_at | TIMESTAMPTZ | Waktu review terakhir |
-| created_at | TIMESTAMPTZ | Waktu dibuat |
-| updated_at | TIMESTAMPTZ | Waktu diperbarui |
+| Column           | Type        | Description              |
+| ---------------- | ----------- | ------------------------ |
+| user_id          | UUID        | References auth.users.id |
+| word_id          | BIGINT      | References words.id      |
+| last_rating      | TEXT        | Rating terakhir          |
+| next_review_at   | TIMESTAMPTZ | Jadwal review berikutnya |
+| last_reviewed_at | TIMESTAMPTZ | Waktu review terakhir    |
+| created_at       | TIMESTAMPTZ | Waktu dibuat             |
+| updated_at       | TIMESTAMPTZ | Waktu diperbarui         |
+
+Primary key:
+
+`PRIMARY KEY (user_id, word_id)`
 
 Constraint:
 
-`UNIQUE(user_id, word_id)`
+- `user_id` references `auth.users(id)`.
+- `word_id` references `words(id)`.
+- `last_rating` hanya boleh berisi `again`, `hard`, `good`, atau `easy`.
 
 Satu pengguna hanya memiliki satu progress untuk satu kata.
 
-Total Words Learned dihitung dari jumlah record pengguna pada tabel ini.
+Tidak menggunakan kolom `id`.
+
+Tidak menggunakan kolom `review_count`.
+
+Total Words Learned dihitung dari jumlah record pada `user_word_progress` milik pengguna.
 
 ## 13.4 study_sessions
 
 Menyimpan informasi setiap sesi belajar.
 
-| Column | Type | Description |
-|---|---|---|
-| id | UUID | Primary key |
-| user_id | UUID | References auth.users.id |
-| status | TEXT | in_progress / completed |
-| total_words | INTEGER | Total kata dalam sesi |
-| new_words_count | INTEGER | Jumlah New Words |
-| review_words_count | INTEGER | Jumlah Review Words |
-| completed_words_count | INTEGER | Jumlah kata yang selesai |
-| started_at | TIMESTAMPTZ | Waktu sesi dimulai |
-| completed_at | TIMESTAMPTZ | Waktu sesi selesai |
-| duration_seconds | INTEGER | Durasi sesi |
-| completion_timezone | TEXT | Timezone saat sesi selesai |
-| activity_date | DATE | Tanggal aktivitas berdasarkan timezone saat sesi selesai |
-| created_at | TIMESTAMPTZ | Waktu dibuat |
-
-Constraint:
-
-`total_words = new_words_count + review_words_count`
+| Column              | Type        | Description                               |
+| ------------------- | ----------- | ----------------------------------------- |
+| id                  | UUID        | Primary key, default gen_random_uuid()    |
+| user_id             | UUID        | References auth.users.id                  |
+| status              | TEXT        | in_progress / completed                   |
+| started_at          | TIMESTAMPTZ | Waktu sesi dimulai                        |
+| completed_at        | TIMESTAMPTZ | Waktu sesi selesai, nullable              |
+| duration_seconds    | INTEGER     | Durasi sesi dalam detik, nullable         |
+| completion_timezone | TEXT        | Timezone saat sesi selesai, nullable      |
+| activity_date       | DATE        | Tanggal lokal saat sesi selesai, nullable |
+| created_at          | TIMESTAMPTZ | Waktu dibuat                              |
 
 Status sesi hanya boleh:
 
 - `in_progress`
 - `completed`
 
+Aturan completion:
+
+Jika `status = in_progress`:
+
+- `completed_at` harus NULL.
+- `duration_seconds` harus NULL.
+- `completion_timezone` harus NULL.
+- `activity_date` harus NULL.
+
+Jika `status = completed`:
+
+- `completed_at` harus NOT NULL.
+- `duration_seconds` harus NOT NULL.
+- `completion_timezone` harus NOT NULL.
+- `activity_date` harus NOT NULL.
+
 Pastikan hanya ada satu sesi `in_progress` untuk setiap pengguna.
 
 Gunakan partial unique index untuk menegakkan aturan tersebut.
 
-Tidak perlu menyimpan `accuracy_score`.
+Tidak menyimpan kolom:
+
+- `total_words`
+- `new_words_count`
+- `review_words_count`
+- `completed_words_count`
+- `accuracy_score`
+
+Jumlah kata dihitung dari `study_session_words`.
+
+Accuracy dihitung dari rating pada `study_session_words`.
 
 ## 13.5 study_session_words
 
 Menyimpan snapshot kata yang terdapat dalam setiap sesi.
 
-| Column | Type | Description |
-|---|---|---|
-| id | UUID | Primary key |
-| session_id | UUID | References study_sessions.id |
-| word_id | BIGINT | References words.id |
-| position | INTEGER | Urutan kata |
-| word_type | TEXT | new / review |
-| status | TEXT | pending / completed |
-| rating | TEXT | again / hard / good / easy |
-| completed_at | TIMESTAMPTZ | Waktu rating berhasil disimpan |
-| created_at | TIMESTAMPTZ | Waktu dibuat |
+| Column       | Type        | Description                              |
+| ------------ | ----------- | ---------------------------------------- |
+| id           | UUID        | Primary key, default gen_random_uuid()   |
+| session_id   | UUID        | References study_sessions.id             |
+| word_id      | BIGINT      | References words.id                      |
+| position     | INTEGER     | Urutan kata                              |
+| word_type    | TEXT        | new / review                             |
+| status       | TEXT        | pending / completed                      |
+| rating       | TEXT        | again / hard / good / easy, nullable     |
+| completed_at | TIMESTAMPTZ | Waktu rating berhasil disimpan, nullable |
+| created_at   | TIMESTAMPTZ | Waktu dibuat                             |
 
 Constraint:
 
 - `UNIQUE(session_id, word_id)`
 - `UNIQUE(session_id, position)`
+- `position > 0`
 
 Status:
 
@@ -919,12 +1080,25 @@ Rating:
 - `good`
 - `easy`
 
+Aturan status:
+
+Jika `status = pending`:
+
+- `rating` harus NULL.
+- `completed_at` harus NULL.
+
+Jika `status = completed`:
+
+- `rating` harus NOT NULL.
+- `completed_at` harus NOT NULL.
+
 Tabel ini merupakan sumber data untuk:
 
 - Urutan kata dalam sesi.
 - Tipe kata pada saat sesi dibuat.
 - Rating historis.
 - Status penyelesaian setiap kata.
+- Perhitungan jumlah kata sesi.
 - Perhitungan Accuracy.
 
 ---
@@ -934,18 +1108,22 @@ Tabel ini merupakan sumber data untuk:
 Relasi utama:
 
 `auth.users`
+
 - One-to-one dengan `profiles`.
 - One-to-many dengan `user_word_progress`.
 - One-to-many dengan `study_sessions`.
 
 `words`
+
 - One-to-many dengan `user_word_progress`.
 - One-to-many dengan `study_session_words`.
 
 `study_sessions`
+
 - One-to-many dengan `study_session_words`.
 
 `user_word_progress`
+
 - Satu record untuk setiap kombinasi pengguna dan kata.
 
 Jangan menyimpan data yang sama secara tidak perlu di beberapa tabel.
@@ -958,47 +1136,124 @@ Namun, session snapshot tetap harus disimpan agar histori sesi tidak berubah ket
 
 Business logic yang berhubungan dengan konsistensi data harus dijalankan secara aman di backend/database.
 
+RPC yang digunakan pada versi database saat ini:
+
+1. `start_study_session()`
+2. `submit_word_rating(p_session_id, p_word_id, p_rating, p_timezone)`
+3. `get_study_session_result(p_session_id)`
+4. `get_user_learning_stats(p_timezone)`
+
 ## 15.1 Create or Resume Session
 
-Buat satu fungsi/RPC untuk memulai atau melanjutkan sesi.
+Gunakan RPC:
+
+`start_study_session()`
 
 Tanggung jawab:
 
 - Memvalidasi authentication.
+- Mengunci row pengguna untuk mencegah request bersamaan.
 - Memeriksa sesi aktif.
-- Memilih kata.
+- Mengembalikan sesi aktif jika tersedia.
+- Memilih maksimal 20 kata jika belum ada sesi aktif.
 - Membuat session snapshot.
-- Mengembalikan sesi yang benar.
+- Mengembalikan informasi sesi dan kata pending.
+
+Jika tidak ada kata dalam master vocabulary, kembalikan status `no_words`.
+
+Jika sesi aktif ditemukan, jangan membuat sesi baru.
+
+Sesi aktif harus memiliki setidaknya satu kata dan setidaknya satu kata pending. Jika ditemukan sesi aktif yang tidak konsisten, RPC harus mengembalikan error, bukan membuat sesi baru secara diam-diam.
 
 Operasi harus atomic.
 
 ## 15.2 Submit Word Rating
 
-Buat satu fungsi/RPC untuk menyimpan rating.
+Gunakan RPC:
+
+`submit_word_rating(p_session_id, p_word_id, p_rating, p_timezone)`
 
 Tanggung jawab:
 
+- Memvalidasi authentication.
+- Mengunci row pengguna.
 - Memvalidasi kepemilikan sesi.
 - Memvalidasi status sesi.
-- Memvalidasi kepemilikan kata dalam sesi.
+- Memvalidasi kata dalam session snapshot.
 - Memastikan kata masih pending.
+- Mencegah duplicate submission.
 - Menyimpan rating.
 - Membuat atau memperbarui user progress.
-- Memperbarui completed word count.
+- Menghitung jadwal review berikutnya.
 - Memeriksa session completion.
-- Memperbarui streak jika sesi selesai.
+- Menyimpan completion metadata ketika sesi selesai.
+- Mengembalikan hasil operasi.
 
-Operasi harus atomic.
+RPC menggunakan server timestamp untuk menentukan waktu rating dan jadwal review.
 
-## 15.3 Streak Calculation
+Gunakan row locking dan transaction agar request bersamaan tidak merusak konsistensi data.
 
-Streak harus dihitung di backend agar hasil konsisten antarperangkat.
+RPC tidak memperbarui counter streak.
 
-Gunakan tanggal aktivitas lokal yang disimpan ketika sesi selesai.
+Streak dihitung melalui `get_user_learning_stats()`.
 
-Pastikan penyelesaian beberapa sesi pada tanggal aktivitas yang sama tidak membuat streak bertambah berulang kali.
+## 15.3 Get Study Session Result
 
-## 15.4 Server Timestamp
+Gunakan RPC:
+
+`get_study_session_result(p_session_id)`
+
+Tanggung jawab:
+
+- Memvalidasi authentication.
+- Memvalidasi kepemilikan sesi.
+- Memastikan sesi sudah completed.
+- Memastikan seluruh kata dalam snapshot sudah completed.
+- Menghitung Total Words.
+- Menghitung New Words.
+- Menghitung Review Words.
+- Mengambil Duration.
+- Menghitung Accuracy.
+
+Jumlah kata dan tipe kata harus berasal dari session snapshot.
+
+Accuracy dihitung dari rating yang tersimpan pada `study_session_words`.
+
+Jangan menyimpan Accuracy sebagai kolom khusus.
+
+## 15.4 Get User Learning Stats
+
+Gunakan RPC:
+
+`get_user_learning_stats(p_timezone)`
+
+Tanggung jawab:
+
+- Memvalidasi authentication.
+- Memvalidasi timezone.
+- Menghitung Total Words Learned.
+- Menghitung Current Streak.
+- Mengembalikan tanggal lokal saat ini dan timezone yang digunakan.
+
+### Total Words Learned
+
+Hitung jumlah record pada `user_word_progress` milik pengguna.
+
+### Current Streak
+
+Hitung streak dari tanggal lokal seluruh sesi completed.
+
+Gunakan `completed_at` dan konversikan timestamp ke timezone yang dikirim saat RPC dipanggil.
+
+Jangan menggunakan `activity_date` yang tersimpan sebagai sumber utama streak.
+
+`completion_timezone` dan `activity_date` tetap menjadi metadata historis saat sesi selesai.
+
+Jika tanggal aktivitas terakhir bukan hari ini atau kemarin berdasarkan timezone saat ini, Current Streak adalah 0.
+
+Jika ada beberapa sesi completed pada tanggal yang sama, tanggal tersebut hanya dihitung satu kali.
+
+## 15.5 Server Timestamp
 
 Gunakan waktu server untuk:
 
@@ -1011,7 +1266,7 @@ Gunakan waktu server untuk:
 
 Jangan menggunakan waktu client sebagai sumber utama untuk menentukan interval review.
 
-Timezone client hanya digunakan untuk menentukan tanggal aktivitas dan disimpan sebagai metadata sesi saat selesai.
+Timezone client digunakan untuk menentukan tanggal lokal dan disimpan sebagai metadata ketika sesi selesai.
 
 ---
 
@@ -1023,6 +1278,13 @@ Aktifkan Row Level Security (RLS) pada seluruh tabel yang berisi data pengguna.
 
 Pengguna hanya dapat membaca dan mengubah profile miliknya sendiri.
 
+Kolom yang dapat diperbarui pengguna:
+
+- `full_name`
+- `avatar_url`
+
+`id` tidak boleh diubah oleh pengguna.
+
 ## 16.2 words
 
 Authenticated users dapat membaca master vocabulary.
@@ -1033,7 +1295,7 @@ Normal users tidak dapat melakukan insert, update, atau delete.
 
 Pengguna hanya dapat membaca data progress miliknya sendiri.
 
-Perubahan data harus dilakukan melalui operasi backend yang tervalidasi.
+Perubahan data dilakukan melalui operasi backend yang tervalidasi.
 
 ## 16.4 study_sessions
 
@@ -1047,7 +1309,21 @@ Pengguna hanya dapat membaca detail sesi miliknya sendiri.
 
 Perubahan rating dan status harus dilakukan melalui operasi backend yang tervalidasi.
 
-## 16.6 General Security Rules
+## 16.6 RPC Security
+
+RPC yang mengubah atau membaca data pengguna harus:
+
+- Memvalidasi `auth.uid()`.
+- Memvalidasi kepemilikan data.
+- Menggunakan `SECURITY DEFINER` hanya jika diperlukan.
+- Menggunakan `SET search_path = ''` dan schema-qualified object references.
+- Membatasi hak EXECUTE kepada role yang sesuai.
+- Tidak mempercayai user ID dari client.
+- Tidak mengekspos data pengguna lain.
+
+RPC yang menggunakan `SECURITY DEFINER` harus memiliki validasi kepemilikan data di dalam function.
+
+## 16.7 General Security Rules
 
 - Gunakan `auth.uid()` untuk identitas pengguna.
 - Jangan percaya `user_id` dari request client.
@@ -1065,26 +1341,28 @@ Perubahan rating dan status harus dilakukan melalui operasi backend yang tervali
 
 Tambahkan index sesuai kebutuhan query.
 
-Index yang perlu dipertimbangkan:
+Index yang digunakan atau perlu dipertahankan:
 
 ### user_word_progress
 
-- `(user_id, word_id)` — unique.
-- `(user_id, next_review_at)` — pemilihan Due dan Upcoming Words.
+- Primary key `(user_id, word_id)`.
+- Index `(user_id, next_review_at)` untuk pemilihan Due dan Upcoming Words.
 
 ### study_sessions
 
-- `(user_id, status)` — pencarian sesi aktif.
-- `(user_id, completed_at)` — data sesi selesai.
-
-Tambahkan partial unique index untuk membatasi satu sesi aktif per pengguna.
+- Partial unique index untuk satu sesi `in_progress` per pengguna.
+- Index untuk pencarian sesi completed berdasarkan pengguna dan tanggal aktivitas jika dibutuhkan.
 
 ### study_session_words
 
-- `(session_id, position)` — pengambilan kata berdasarkan urutan.
-- `(session_id, status)` — pencarian kata pending.
+- Unique `(session_id, word_id)`.
+- Unique `(session_id, position)`.
 
 Gunakan index berdasarkan query aktual. Jangan membuat index berlebihan.
+
+Jangan menambahkan index baru hanya karena suatu kolom disebutkan di bagian dokumentasi.
+
+Periksa query plan jika performa menjadi masalah.
 
 ---
 
@@ -1104,7 +1382,7 @@ Jika pengguna menekan Start Study ketika sesi aktif masih tersedia:
 
 - Simpan rating yang sudah berhasil.
 - Pertahankan kata pending.
-- Pertahankan sesi sebagai in_progress.
+- Pertahankan sesi sebagai `in_progress`.
 - Lanjutkan sesi ketika aplikasi dibuka kembali.
 
 ## 18.3 User Logs Out During Session
@@ -1125,6 +1403,7 @@ Jika pengguna menekan Start Study ketika sesi aktif masih tersedia:
 - Tidak ada New Words.
 - Pilih Due Words.
 - Jika belum cukup, isi dengan Upcoming Words.
+- Jangan menduplikasi kata.
 
 ## 18.6 Less Than 20 Words Available
 
@@ -1134,43 +1413,75 @@ Jangan menduplikasi kata.
 
 ## 18.7 No Words Available
 
-Tampilkan empty state.
+Jika master vocabulary kosong:
 
-Jangan membuat sesi kosong.
+- Jangan membuat sesi kosong.
+- Kembalikan status `no_words`.
+- Tampilkan empty state pada aplikasi.
 
 ## 18.8 User Completes Multiple Sessions
 
 Semua sesi tetap disimpan.
 
-Streak hanya bertambah satu kali untuk tanggal aktivitas yang sama.
+Streak hanya menghitung satu aktivitas per tanggal lokal.
 
 ## 18.9 User Changes Timezone
 
 Gunakan timezone perangkat saat ini untuk sesi yang diselesaikan berikutnya.
 
-Jangan mengubah timezone yang sudah tersimpan pada sesi sebelumnya.
+Simpan `completion_timezone` dan `activity_date` sebagai metadata sesi.
+
+Saat learning statistics diminta, hitung ulang tanggal lokal seluruh `completed_at` berdasarkan timezone perangkat saat ini.
+
+Jangan mengubah metadata timezone sesi yang sudah selesai.
 
 ## 18.10 User Skips a Day
 
-Streak terputus.
+Jika tidak ada sesi completed pada hari yang diperlukan untuk mempertahankan streak:
 
-Ketika pengguna kembali dan menyelesaikan sesi penuh, streak dimulai dari 1.
+- Current Streak menjadi 0 setelah melewati hari tersebut.
+- Ketika pengguna kembali dan menyelesaikan sesi penuh, streak dimulai dari 1.
 
 ## 18.11 Duplicate Rating Request
 
 Backend harus mencegah kata yang sama diproses dua kali dalam satu sesi.
 
-Jangan menambah `review_count` dua kali.
+Jika rating yang dikirim sama dengan rating tersimpan, kembalikan `already_submitted = true` tanpa mengubah progress lagi.
+
+Jika rating berbeda, tolak request.
+
+Tidak ada `review_count` yang perlu ditambah atau dikurangi.
 
 ## 18.12 Concurrent Requests
 
 Jika dua request mencoba membuat sesi atau menyelesaikan kata secara bersamaan:
 
 - Gunakan transaction.
-- Gunakan row locking jika diperlukan.
+- Lock row pengguna terlebih dahulu.
+- Gunakan row locking pada data yang relevan.
 - Gunakan unique constraint.
 - Pastikan hanya satu sesi aktif.
 - Pastikan satu kata hanya selesai satu kali.
+
+## 18.13 App Interrupted After Final Rating
+
+Jika rating terakhir berhasil disimpan tetapi aplikasi tidak menerima respons:
+
+- Jangan menganggap sesi masih aktif tanpa memeriksa server.
+- Periksa status sesi.
+- Jika sudah completed, panggil `get_study_session_result()`.
+- Tampilkan Session Result.
+- Jangan mengirim rating baru untuk kata yang sama.
+
+## 18.14 Invalid Timezone
+
+Jika timezone yang dikirim client tidak valid:
+
+- RPC harus menolak request yang memerlukan timezone tersebut.
+- Jangan menyimpan completion metadata yang tidak valid.
+- Jangan menyelesaikan sesi dengan metadata timezone yang tidak valid.
+
+Gunakan identifier timezone IANA yang valid.
 
 ---
 
@@ -1314,37 +1625,41 @@ Jangan mengklaim build atau test berhasil jika belum benar-benar dijalankan.
 
 Berikut aturan inti yang tidak boleh berubah tanpa keputusan baru.
 
-| Area | Final Decision |
-|---|---|
-| Platform | Native iOS |
-| UI | SwiftUI |
-| Architecture | MVVM |
-| Backend | Supabase |
-| Authentication | Email and Password |
-| Vocabulary Dataset | 3,000 words |
-| Session Target | 20 words |
-| Session Selection | New → Due → Upcoming |
-| Insufficient Words | Use available words |
-| Active Session | Maximum one per user |
-| Session Resume | Resume existing session |
-| Manual Cancel | Not available |
-| Manual Restart | Not available |
-| Manual Finish | Not available |
-| Rating Persistence | Immediately |
-| Again | 1 day |
-| Hard | 2 days |
-| Good | 7 days |
-| Easy | 30 days |
-| Total Words Learned | Unique words with saved progress |
-| Accuracy | Display only on Session Result |
-| Accuracy Storage | Not stored as a dedicated database column |
-| Streak | Requires one completed session per activity day |
-| Missed Day | Streak resets to 0 |
-| Timezone | Current device timezone |
-| Timezone Storage | Save timezone at session completion |
-| Study History UI | Not included |
-| Session History Data | Persisted in database |
-| Speaking Practice | Coming Soon |
+| Area                 | Final Decision                                  |
+| -------------------- | ----------------------------------------------- |
+| Platform             | Native iOS                                      |
+| UI                   | SwiftUI                                         |
+| Architecture         | MVVM                                            |
+| Backend              | Supabase                                        |
+| Authentication       | Email and Password                              |
+| Vocabulary Dataset   | 3,000 words                                     |
+| Session Target       | 20 words                                        |
+| Session Selection    | New → Due → Upcoming                            |
+| New Word Order       | words.id ASC                                    |
+| Due Word Order       | next_review_at ASC                              |
+| Upcoming Word Order  | next_review_at ASC                              |
+| Insufficient Words   | Use available words                             |
+| Active Session       | Maximum one per user                            |
+| Session Resume       | Resume existing session                         |
+| Manual Cancel        | Not available                                   |
+| Manual Restart       | Not available                                   |
+| Manual Finish        | Not available                                   |
+| Rating Persistence   | Immediately                                     |
+| Again                | 1 day                                           |
+| Hard                 | 2 days                                          |
+| Good                 | 7 days                                          |
+| Easy                 | 30 days                                         |
+| Total Words Learned  | Count of user_word_progress records             |
+| Accuracy             | Display only on Session Result                  |
+| Accuracy Storage     | Not stored as a dedicated database column       |
+| Streak               | Requires one completed session per activity day |
+| Missed Day           | Current Streak resets to 0                      |
+| Timezone             | Current device timezone for streak calculation  |
+| Completion Timezone  | Saved as session metadata                       |
+| Study History UI     | Not included                                    |
+| Session History Data | Persisted in database                           |
+| Speaking Practice    | Coming Soon                                     |
+| Review Count         | Not used                                        |
 
 ---
 

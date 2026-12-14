@@ -28,7 +28,7 @@ Tujuan utama aplikasi:
 | Platform       | iOS                                                                    |
 | Language       | Swift                                                                  |
 | UI Framework   | SwiftUI                                                                |
-| Architecture   | MVVM                                                                   |
+| Architecture   | MVVM + Repository Pattern                                              |
 | Backend        | Supabase                                                               |
 | Authentication | Supabase Auth                                                          |
 | Database       | PostgreSQL (Supabase)                                                  |
@@ -37,13 +37,17 @@ Tujuan utama aplikasi:
 
 Tidak perlu membuat custom Go backend untuk versi awal.
 
-Gunakan Supabase secara langsung dari aplikasi iOS selama kebutuhan keamanan dan business logic tetap terpenuhi.
+Gunakan Supabase secara langsung dari aplikasi iOS melalui Repository selama kebutuhan keamanan dan business logic tetap terpenuhi.
 
 ## 1.3 Architecture Principles
 
-- Gunakan MVVM.
+- Gunakan MVVM dengan Repository Pattern.
 - Gunakan feature-based folder structure.
-- Pisahkan View, ViewModel, Model, dan service sesuai tanggung jawabnya.
+- Pisahkan View, ViewModel, Model, dan Repository sesuai tanggung jawabnya.
+- View hanya menangani UI dan interaksi pengguna.
+- ViewModel mengelola UI state dan business logic yang berkaitan dengan fitur.
+- Repository mengelola akses data dan komunikasi dengan Supabase.
+- Gunakan Service hanya jika terdapat tanggung jawab terpisah yang benar-benar membutuhkannya.
 - Gunakan reusable components.
 - Hindari duplikasi business logic.
 - Pisahkan UI logic dari business logic.
@@ -51,8 +55,6 @@ Gunakan Supabase secara langsung dari aplikasi iOS selama kebutuhan keamanan dan
 - Gunakan dependency injection jika memang dibutuhkan.
 - Jangan membuat abstraction yang tidak diperlukan.
 - Gunakan satu sumber data yang konsisten untuk setiap informasi.
-
----
 
 # 2. Product Scope
 
@@ -175,7 +177,6 @@ Home menampilkan:
 - Greeting
 - Profile button
 - Current Streak
-- Total Words Learned
 - Memorize Vocabulary
 - Practice Speaking
 
@@ -195,15 +196,9 @@ Tidak menggunakan bottom tab bar.
 
 Menampilkan jumlah hari berturut-turut pengguna menyelesaikan minimal satu sesi belajar penuh.
 
-### Total Words Learned
+Perhitungan streak menggunakan data sesi belajar yang sudah selesai dan timezone perangkat pengguna.
 
-Menampilkan jumlah kosakata unik yang sudah pernah dipelajari pengguna.
-
-Satu kata hanya dihitung satu kali, meskipun pengguna mempelajarinya berkali-kali.
-
-Sumber perhitungan adalah jumlah record pada `user_word_progress` milik pengguna.
-
----
+Total Words Learned tidak ditampilkan di Home. Statistik tersebut ditampilkan pada halaman Vocabulary.
 
 # 6. Vocabulary
 
@@ -285,6 +280,14 @@ Halaman Vocabulary menampilkan:
 
 - Total Words Learned
 - Start Study
+
+### Total Words Learned
+
+Menampilkan jumlah kosakata unik yang sudah pernah dipelajari pengguna.
+
+Satu kata hanya dihitung satu kali, meskipun pengguna mempelajarinya berkali-kali.
+
+Sumber perhitungan adalah jumlah record pada `user_word_progress` milik pengguna.
 
 Pengguna tidak dapat memilih jumlah kata per sesi.
 
@@ -1532,7 +1535,7 @@ Pertahankan struktur navigasi yang sederhana dan sesuai dengan flow aplikasi.
 
 Struktur berikut merupakan panduan arsitektur project Faseh.
 
-Struktur harus mengikuti prinsip feature-based architecture, MVVM, dan separation of concerns.
+Struktur harus mengikuti prinsip feature-based architecture, MVVM, Repository Pattern, dan separation of concerns.
 
 Folder `supabase/` berada di root repository karena digunakan untuk mengelola konfigurasi Supabase CLI, database migrations, dan kebutuhan backend lainnya. Folder tersebut bukan bagian dari source code aplikasi iOS.
 
@@ -1551,8 +1554,8 @@ faseh/
 │   │   └── Extensions/
 │   │
 │   ├── Data/
-│   │   ├── Repositories/
-│   │   └── Services/
+│   │   ├── SupabaseClient.swift
+│   │   └── Repositories/
 │   │
 │   ├── Components/
 │   │
@@ -1599,12 +1602,41 @@ Contoh:
 - `Utilities/`: helper dan utility functions.
 - `Extensions/`: reusable Swift extensions.
 
+Jangan menempatkan Supabase Client di dalam `Core/`.
+
 ### Data/
 
-Berisi implementasi pengelolaan data dan komunikasi dengan backend.
+Berisi konfigurasi data source dan implementasi akses data aplikasi.
 
-- `Repositories/`: mengelola akses data dan menjadi perantara antara ViewModel dengan sumber data.
-- `Services/`: menangani layanan eksternal dan proses khusus yang membutuhkan tanggung jawab terpisah.
+#### SupabaseClient.swift
+
+Berisi konfigurasi dan inisialisasi Supabase Client yang digunakan bersama oleh Repository.
+
+Gunakan satu instance Supabase Client yang konsisten.
+
+Jangan membuat instance Supabase Client terpisah di setiap fitur tanpa kebutuhan yang jelas.
+
+#### Repositories/
+
+Repository menjadi perantara antara ViewModel dan data source.
+
+Tanggung jawab Repository:
+
+- Mengambil data dari Supabase.
+- Menyimpan atau memperbarui data.
+- Menjalankan RPC.
+- Mengubah response backend menjadi model aplikasi jika diperlukan.
+- Menangani kebutuhan data access yang berkaitan dengan fitur.
+
+Repository tidak bertanggung jawab mengelola tampilan atau UI state.
+
+#### Services/
+
+Folder ini bersifat opsional.
+
+Buat `Services/` hanya jika terdapat proses atau integrasi eksternal yang memiliki tanggung jawab terpisah dari Repository.
+
+Jangan membuat folder ini hanya untuk mengikuti pola arsitektur.
 
 ### Components/
 
@@ -1623,6 +1655,8 @@ Setiap fitur dapat memiliki folder:
 
 Buat folder tersebut hanya jika memang diperlukan oleh fitur terkait.
 
+Jangan membuat folder kosong hanya untuk mengikuti contoh struktur.
+
 ### supabase/
 
 Berada di root repository dan digunakan untuk kebutuhan backend Supabase.
@@ -1637,18 +1671,20 @@ Folder ini tidak dimasukkan ke dalam target source code aplikasi iOS.
 
 ## 20.2 Architecture Guidelines
 
-Alur komunikasi data yang disarankan:
+Alur komunikasi data utama:
 
-`View → ViewModel → Repository → Service / Supabase`
+`View → ViewModel → Repository → Supabase Client → Supabase Backend`
 
 Ketentuan:
 
 - View hanya bertanggung jawab terhadap UI dan interaksi pengguna.
 - ViewModel mengelola UI state dan business logic yang berkaitan dengan fitur.
 - Repository mengelola akses dan pengambilan data.
-- Service menangani proses atau integrasi eksternal jika diperlukan.
-- Supabase menjadi backend utama aplikasi.
+- Supabase Client digunakan oleh Repository untuk berkomunikasi dengan Supabase.
+- Service hanya digunakan jika terdapat tanggung jawab terpisah yang memang diperlukan.
 - Database migrations dikelola melalui Supabase CLI.
+
+Model bertanggung jawab merepresentasikan data atau domain entity. Model tidak melakukan komunikasi langsung dengan Supabase.
 
 Tidak semua fitur harus memiliki Model, ViewModel, Repository, atau Service sendiri.
 
@@ -1664,10 +1700,10 @@ AI developer yang mengerjakan Faseh harus mengikuti aturan berikut:
 2. Periksa struktur project dan kode yang sudah ada.
 3. Jangan membuat ulang komponen yang sudah tersedia.
 4. Jangan mengubah file yang tidak berkaitan dengan kebutuhan.
-5. Pertahankan arsitektur MVVM.
+5. Pertahankan arsitektur MVVM dengan Repository Pattern.
 6. Gunakan feature-based folder structure.
 7. Pisahkan UI, business logic, dan data access.
-8. Gunakan Supabase sebagai backend utama.
+8. Gunakan Repository sebagai perantara ViewModel dengan Supabase.
 9. Pastikan database memiliki constraint dan RLS yang sesuai.
 10. Operasi multi-tabel harus atomic.
 11. Jangan mengandalkan client untuk menjaga integritas data.
@@ -1712,7 +1748,7 @@ Berikut aturan inti yang tidak boleh berubah tanpa keputusan baru.
 | -------------------- | ----------------------------------------------- |
 | Platform             | Native iOS                                      |
 | UI                   | SwiftUI                                         |
-| Architecture         | MVVM                                            |
+| Architecture         | MVVM + Repository Pattern                       |
 | Backend              | Supabase                                        |
 | Authentication       | Email and Password                              |
 | Vocabulary Dataset   | 3,000 words                                     |

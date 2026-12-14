@@ -8,32 +8,34 @@ Tujuan utama:
 - Menerapkan separation of concerns dengan benar.
 - Menghindari duplikasi kode.
 - Menjaga konsistensi UI dan pengalaman pengguna.
-- Menggunakan arsitektur MVVM secara konsisten.
+- Menggunakan MVVM dan Repository Pattern secara konsisten.
 - Menghasilkan aplikasi dengan kualitas yang layak untuk portfolio profesional iOS Developer.
 
 ---
 
 ## 1. Architecture & Project Structure
 
-Tambahkan atau sesuaikan aturan berikut:
+Gunakan aturan arsitektur berikut:
 
 - Gunakan SwiftUI sebagai framework utama untuk UI.
 - Gunakan MVVM (Model-View-ViewModel) sebagai architectural pattern.
+- Gunakan Repository Pattern untuk memisahkan data access dari ViewModel.
 - Gunakan Feature-Based Folder Structure.
 - Setiap fitur harus memiliki tanggung jawab yang jelas.
 - Pisahkan View, ViewModel, dan Model sesuai tanggung jawabnya.
 - Jangan mencampurkan business logic ke dalam View.
 - Jangan menempatkan seluruh Model atau ViewModel dalam satu folder global.
 - Gunakan folder `Core/` untuk shared infrastructure, design system, utilities, dan konfigurasi aplikasi.
-- Gunakan folder `Data/` untuk komunikasi dengan backend, repository, service, dan pengelolaan data.
+- Gunakan folder `Data/` untuk konfigurasi data source dan repository.
 - Gunakan folder `Components/` untuk reusable UI components.
 - Tempatkan implementasi berdasarkan fitur di dalam `Features/`.
+- Gunakan Service hanya jika terdapat tanggung jawab terpisah yang benar-benar membutuhkannya.
 - Hindari membuat abstraksi atau layer tambahan yang belum diperlukan.
 
 ### Folder Responsibilities
 
-- `Core/`: komponen infrastruktur dan konfigurasi yang digunakan bersama.
-- `Data/`: pengelolaan data dan komunikasi dengan sumber data eksternal.
+- `Core/`: komponen infrastruktur dan kode pendukung yang digunakan bersama.
+- `Data/`: konfigurasi data source dan implementasi repository.
 - `Features/`: implementasi setiap fitur aplikasi.
 - `Components/`: reusable UI components.
 - `Resources/`: resource aplikasi yang bukan bagian dari implementasi fitur.
@@ -45,6 +47,10 @@ Jangan membuat folder atau file kosong hanya untuk mengikuti contoh struktur.
 - Setiap file, class, struct, dan function harus memiliki tanggung jawab yang jelas.
 - Terapkan Single Responsibility Principle.
 - Pisahkan UI, business logic, data access, dan navigation.
+- View hanya bertanggung jawab terhadap tampilan dan interaksi pengguna.
+- ViewModel mengelola UI state dan business logic yang berkaitan dengan fitur.
+- Repository bertanggung jawab terhadap akses dan pengambilan data.
+- Model merepresentasikan data atau domain entity.
 - Hindari membuat satu file dengan terlalu banyak tanggung jawab.
 - Hindari View yang terlalu panjang dan kompleks.
 - Pecah View menjadi subviews jika membantu meningkatkan keterbacaan dan penggunaan ulang.
@@ -112,12 +118,14 @@ Jangan membuat folder atau file kosong hanya untuk mengikuti contoh struktur.
 
 - ViewModel bertanggung jawab mengelola state dan business logic yang berkaitan dengan View.
 - View harus fokus pada tampilan dan interaksi pengguna.
-- Jangan menempatkan query database langsung di dalam View.
-- Jangan menempatkan proses autentikasi langsung di dalam View.
+- ViewModel tidak boleh berisi query database secara langsung.
+- ViewModel tidak boleh mengakses Supabase SDK secara langsung.
+- Gunakan Repository untuk mengakses dan mengelola data dari sumber eksternal.
+- ViewModel berkomunikasi dengan Repository melalui dependency yang sesuai.
+- Gunakan Service hanya jika terdapat proses bisnis atau integrasi eksternal yang memang membutuhkan tanggung jawab terpisah.
 - Gunakan `async/await` untuk operasi asynchronous.
 - Tangani loading, success, empty, dan error states dengan benar.
 - Hindari duplikasi business logic antar ViewModel.
-- Gunakan repository atau service jika logic membutuhkan akses ke sumber data eksternal.
 - Pastikan perubahan state dapat diamati oleh View secara konsisten.
 
 ## 7. Model & Data Management
@@ -129,16 +137,19 @@ Jangan membuat folder atau file kosong hanya untuk mengikuti contoh struktur.
 - Hindari menyimpan data yang sama di beberapa tempat tanpa alasan.
 - Gunakan `Codable` jika model perlu dikonversi dari atau ke format JSON.
 - Jangan mencampurkan representasi data backend dengan kebutuhan tampilan UI secara berlebihan.
+- Model tidak bertanggung jawab melakukan komunikasi langsung dengan Supabase.
 
 ## 8. Supabase Integration
 
 - Gunakan Supabase sebagai backend dan PostgreSQL database.
-- Simpan konfigurasi dan inisialisasi Supabase di `Core/Supabase/`.
+- Simpan konfigurasi dan inisialisasi Supabase Client di dalam `Data/`, menggunakan satu lokasi yang konsisten, yaitu `Data/SupabaseClient.swift`.
 - Gunakan `Data/Repositories/` untuk mengelola akses data dan komunikasi dengan Supabase.
-- Gunakan `Data/Services/` untuk layanan eksternal atau proses data yang membutuhkan tanggung jawab terpisah.
+- Gunakan `Data/Services/` hanya jika terdapat layanan eksternal atau proses khusus yang membutuhkan tanggung jawab terpisah.
+- Jangan membuat folder `Services/` jika belum ada kebutuhan nyata.
 - Jangan mengakses Supabase secara langsung dari View.
-- Jangan menempatkan query database di dalam ViewModel jika tanggung jawabnya lebih tepat berada di Repository.
+- Jangan mengakses Supabase SDK secara langsung dari ViewModel.
 - ViewModel berkomunikasi dengan Repository melalui dependency yang sesuai.
+- Repository menggunakan Supabase Client untuk mengambil atau mengubah data.
 - Gunakan Supabase Auth untuk autentikasi pengguna.
 - Gunakan Row Level Security (RLS) untuk melindungi data pengguna.
 - Pastikan pengguna hanya dapat mengakses data yang menjadi haknya.
@@ -148,15 +159,33 @@ Jangan membuat folder atau file kosong hanya untuk mengikuti contoh struktur.
 - Gunakan RPC untuk operasi database yang membutuhkan validasi dan konsistensi transaksi di backend.
 - Jangan memindahkan business logic penting ke client jika logic tersebut harus dijamin oleh database.
 
+### Supabase Project Files
+
+Folder `supabase/` di root repository digunakan untuk kebutuhan Supabase CLI, seperti:
+
+- Database migrations.
+- Seed data.
+- Supabase CLI configuration.
+
+Folder tersebut bukan bagian dari source code aplikasi iOS dan tidak boleh ditempatkan di dalam `Faseh/`.
+
 ### Data Access Flow
 
-Alur komunikasi data yang disarankan:
+Alur komunikasi data utama:
 
-`View → ViewModel → Repository → Supabase`
+`View → ViewModel → Repository → Supabase Client → Supabase Backend`
 
-Repository bertanggung jawab mengelola akses data. ViewModel bertanggung jawab mengelola state dan business logic yang berkaitan dengan tampilan.
+Service dapat digunakan jika memang diperlukan:
 
-Jangan membuat Service atau Repository tambahan jika tanggung jawabnya belum diperlukan.
+`ViewModel → Service → Repository / External API`
+
+Ketentuan:
+
+- View tidak berkomunikasi langsung dengan Repository atau Supabase Client.
+- ViewModel tidak mengelola query database.
+- Repository menjadi batas antara business logic aplikasi dan data source.
+- Supabase Client digunakan oleh Repository untuk berkomunikasi dengan backend.
+- Service bukan layer wajib dan tidak boleh dibuat hanya untuk menambah abstraksi.
 
 ## 9. Naming Convention
 
@@ -175,7 +204,7 @@ Contoh:
 - `LoginView.swift`
 - `LoginViewModel.swift`
 - `VocabularyWord.swift`
-- `AuthService.swift`
+- `SupabaseClient.swift`
 - `VocabularyRepository.swift`
 
 ## 10. Code Quality & Clean Code

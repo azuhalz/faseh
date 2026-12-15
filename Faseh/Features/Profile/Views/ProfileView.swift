@@ -111,7 +111,7 @@ struct ProfileView: View {
                 .stroke(Color("LightBlue"), lineWidth: 1.5)
         }
     }
-
+    
     private var logoutButton: some View {
         Button {
             showLogoutConfirmation = true
@@ -134,6 +134,15 @@ struct ProfileView: View {
             }
         }
         .buttonStyle(.plain)
+        .alert("Log Out?", isPresented: $showLogoutConfirmation) {
+            Button("Cancel", role: .cancel) {}
+
+            Button("Log Out", role: .destructive) {
+                onLogout()
+            }
+        } message: {
+            Text("Are you sure you want to log out?")
+        }
     }
 
     private func loadProfileImage(from photo: PhotosPickerItem?) {

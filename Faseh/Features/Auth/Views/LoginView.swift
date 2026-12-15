@@ -8,10 +8,10 @@
 import SwiftUI
 
 struct LoginView: View {
+    @Environment(AuthViewModel.self) private var authViewModel
+
     @State private var email = ""
     @State private var password = ""
-    @State private var rememberMe = false
-    @State private var navigateToHome = false
 
     var body: some View {
         ZStack(alignment: .bottom) {
@@ -38,6 +38,13 @@ struct LoginView: View {
         }
         .toolbar(.hidden, for: .navigationBar)
         .navigationBarBackButtonHidden(true)
+        .alert("Authentication", isPresented: errorAlertPresented) {
+            Button("OK", role: .cancel) {
+                authViewModel.errorMessage = nil
+            }
+        } message: {
+            Text(authViewModel.errorMessage ?? "")
+        }
     }
 
     private var headerSection: some View {
@@ -75,72 +82,39 @@ struct LoginView: View {
                 text: $password
             )
 
-            rememberAndForgotSection
+            HStack {
+                Spacer()
 
-            AppButton(style: .primary) {
-                navigateToHome = true
-            } label: {
-                Text("Sign In")
-            }
-            .navigationDestination(isPresented: $navigateToHome) {
-                HomeView()
-            }
-
-            AuthDivider()
-                .padding(.vertical, 2)
-
-            googleButton
-        }
-    }
-
-    private var rememberAndForgotSection: some View {
-        HStack {
-            Button {
-                rememberMe.toggle()
-            } label: {
-                HStack(spacing: 8) {
-                    Image(
-                        systemName: rememberMe
-                            ? "checkmark.square.fill"
-                            : "square"
-                    )
-                    .font(.system(size: 20))
-                    .foregroundStyle(Color("PrimaryBlue"))
-
-                    Text("Remember me")
+                NavigationLink {
+                    ForgotPasswordView()
+                } label: {
+                    Text("Forgot password?")
                         .font(AppTypography.caption)
-                        .foregroundStyle(Color("DarkNavy"))
+                        .fontWeight(.medium)
+                        .foregroundStyle(Color("PrimaryBlue"))
                 }
             }
-            .buttonStyle(.plain)
 
-            Spacer()
-
-            NavigationLink {
-                ForgotPasswordView()
+            AppButton(style: .primary) {
+                Task {
+                    await authViewModel.signIn(
+                        email: email.trimmingCharacters(
+                            in: .whitespacesAndNewlines
+                        ),
+                        password: password
+                    )
+                }
             } label: {
-                Text("Forgot password?")
-                    .font(AppTypography.caption)
-                    .fontWeight(.medium)
-                    .foregroundStyle(Color("PrimaryBlue"))
-            }
-        }
-    }
+                HStack(spacing: 10) {
+                    if authViewModel.isLoading {
+                        ProgressView()
+                            .tint(.white)
+                    }
 
-    private var googleButton: some View {
-        AppButton(
-            style: .secondary,
-            action: {
-                // Google Sign-In will be implemented later.
+                    Text("Sign In")
+                }
             }
-        ) {
-            HStack(spacing: 14) {
-                Text("G")
-                    .font(AppTypography.title)
-                    .foregroundStyle(Color("PrimaryBlue"))
-
-                Text("Continue with Google")
-            }
+            .disabled(authViewModel.isLoading)
         }
     }
 
@@ -159,10 +133,18 @@ struct LoginView: View {
         }
         .font(AppTypography.caption)
     }
+
+    private var errorAlertPresented: Binding<Bool> {
+        Binding(
+            get: { authViewModel.errorMessage != nil },
+            set: { if !$0 { authViewModel.errorMessage = nil } }
+        )
+    }
 }
 
 #Preview {
     NavigationStack {
         LoginView()
+            .environment(AuthViewModel())
     }
 }

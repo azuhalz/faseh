@@ -8,9 +8,8 @@
 import SwiftUI
 
 struct HomeView: View {
-
-    @Environment(\.dismiss) private var dismiss
-
+    @Environment(AuthViewModel.self) private var authViewModel
+    
     @State private var showVocabularyMenu = false
     @State private var showProfile = false
 
@@ -44,7 +43,9 @@ struct HomeView: View {
         }
         .navigationDestination(isPresented: $showProfile) {
             ProfileView {
-                dismiss()
+                Task {
+                    await authViewModel.signOut()
+                }
             }
         }
     }

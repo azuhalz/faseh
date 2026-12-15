@@ -10,10 +10,32 @@
       "Base",
     ],
   },
+  "packages": [
+    {
+      "kind": "remote",
+      "repository": "https://github.com/supabase/supabase-swift.git",
+      "version": {
+        "up-to-next-major-version": "2.0.0",
+      },
+    },
+  ],
   "files": [
     { "path": "appflow.md", "target-membership": [ "Faseh/resources" ] },
-    { "kind": "folder", "path": "Faseh", "target-membership": [ "Faseh" ] },
     {
+      "kind": "folder",
+      "path": "Faseh",
+      "target-membership": [
+        "Faseh",
+      ],
+      "membership-exceptions": [
+        {
+          "target": "Faseh",
+          "exclusions": [
+            "Info.plist",
+          ],
+        },
+      ],
+    }, {
       "kind": "group",
       "name": "Products",
       "children": [
@@ -36,6 +58,13 @@
         "frameworks",
         "resources",
       ],
+      "package-product-members": [
+        {
+          "package": "supabase-swift",
+          "product-name": "Supabase",
+          "build-phase": { "build-phase": "frameworks" },
+        },
+      ],
       "build-settings": {
         "ASSETCATALOG_COMPILER_APPICON_NAME": "AppIcon",
         "ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME": "AccentColor",
@@ -44,6 +73,7 @@
         "DEVELOPMENT_TEAM": "89WYA959C9",
         "ENABLE_PREVIEWS": "YES",
         "GENERATE_INFOPLIST_FILE": "YES",
+        "INFOPLIST_FILE": "Faseh/Info.plist",
         "INFOPLIST_KEY_CFBundleDisplayName": "Faseh",
         "INFOPLIST_KEY_LSApplicationCategoryType": "public.app-category.education",
         "INFOPLIST_KEY_UIApplicationSceneManifest_Generation": "YES",

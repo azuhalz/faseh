@@ -8,14 +8,27 @@
 import SwiftUI
 
 struct ContentView: View {
+    @State private var authViewModel = AuthViewModel()
+
     var body: some View {
         NavigationStack {
-            LoginView()
+            Group {
+                if authViewModel.isLoading {
+                    ProgressView()
+                        .tint(Color("PrimaryBlue"))
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .background(Color("AppBackground"))
+                } else if authViewModel.isAuthenticated {
+                    HomeView()
+                } else {
+                    LoginView()
+                }
+            }
         }
+        .environment(authViewModel)
     }
 }
 
 #Preview {
     ContentView()
 }
-

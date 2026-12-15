@@ -9,6 +9,7 @@ import SwiftUI
 
 struct RegisterView: View {
     @Environment(\.dismiss) private var dismiss
+    @Environment(AuthViewModel.self) private var authViewModel
 
     @State private var email = ""
     @State private var password = ""
@@ -39,6 +40,27 @@ struct RegisterView: View {
         }
         .toolbar(.hidden, for: .navigationBar)
         .navigationBarBackButtonHidden(true)
+        .alert(
+            "Authentication",
+            isPresented: errorAlertPresented
+        ) {
+            Button("OK", role: .cancel) {
+                authViewModel.errorMessage = nil
+            }
+        } message: {
+            Text(authViewModel.errorMessage ?? "")
+        }
+        .alert(
+            "Account Created",
+            isPresented: successAlertPresented
+        ) {
+            Button("OK") {
+                authViewModel.successMessage = nil
+                dismiss()
+            }
+        } message: {
+            Text(authViewModel.successMessage ?? "")
+        }
     }
 
     private var headerSection: some View {
@@ -51,7 +73,8 @@ struct RegisterView: View {
                     .foregroundStyle(Color("DarkNavy"))
 
                 Text(
-                    "Start your English learning\n" + "journey today."
+                    "Start your English learning\n"
+                        + "journey today."
                 )
                 .font(AppTypography.subtitle)
                 .foregroundStyle(Color("SecondaryText"))
@@ -81,36 +104,27 @@ struct RegisterView: View {
                 text: $confirmPassword
             )
 
-            AppButton(
-                style: .primary,
-                action: {
-                    // Registration will be implemented later.
+            AppButton(style: .primary) {
+                Task {
+                    await authViewModel.signUp(
+                        email: email.trimmingCharacters(
+                            in: .whitespacesAndNewlines
+                        ),
+                        password: password,
+                        confirmPassword: confirmPassword
+                    )
                 }
-            ) {
-                Text("Sign Up")
+            } label: {
+                HStack(spacing: 10) {
+                    if authViewModel.isLoading {
+                        ProgressView()
+                            .tint(.white)
+                    }
+
+                    Text("Sign Up")
+                }
             }
-
-            AuthDivider()
-                .padding(.vertical, 2)
-
-            googleButton
-        }
-    }
-
-    private var googleButton: some View {
-        AppButton(
-            style: .secondary,
-            action: {
-                // Google Sign-In will be implemented later.
-            }
-        ) {
-            HStack(spacing: 14) {
-                Text("G")
-                    .font(.system(size: 24, weight: .bold))
-                    .foregroundStyle(Color("PrimaryBlue"))
-
-                Text("Continue with Google")
-            }
+            .disabled(authViewModel.isLoading)
         }
     }
 
@@ -129,10 +143,25 @@ struct RegisterView: View {
         }
         .font(AppTypography.caption)
     }
+
+    private var errorAlertPresented: Binding<Bool> {
+        Binding(
+            get: { authViewModel.errorMessage != nil },
+            set: { if !$0 { authViewModel.errorMessage = nil } }
+        )
+    }
+
+    private var successAlertPresented: Binding<Bool> {
+        Binding(
+            get: { authViewModel.successMessage != nil },
+            set: { if !$0 { authViewModel.successMessage = nil } }
+        )
+    }
 }
 
 #Preview {
     NavigationStack {
         RegisterView()
+            .environment(AuthViewModel())
     }
 }

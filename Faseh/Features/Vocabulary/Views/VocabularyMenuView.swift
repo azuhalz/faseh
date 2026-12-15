@@ -8,8 +8,9 @@
 import SwiftUI
 
 struct VocabularyMenuView: View {
-
     @Binding var shouldReturnHome: Bool
+
+    @State private var viewModel = VocabularyViewModel()
 
     @State private var navigateToFlashcardFront = false
     @State private var navigateToSessionResult = false
@@ -54,6 +55,9 @@ struct VocabularyMenuView: View {
             SessionResultView {
                 shouldReturnHome = false
             }
+        }
+        .task {
+            await viewModel.loadLearnedWordsCount()
         }
     }
 
@@ -102,9 +106,30 @@ struct VocabularyMenuView: View {
                 .font(AppTypography.title)
                 .foregroundStyle(Color("DarkNavy"))
 
-            Text("1,250")
-                .font(.system(size: 48, weight: .bold))
-                .foregroundStyle(Color("DarkNavy"))
+            if viewModel.isLoading {
+                ProgressView()
+                    .tint(Color("PrimaryBlue"))
+                    .frame(height: 58)
+            } else if viewModel.errorMessage != nil {
+                VStack(spacing: AppSpacing.small) {
+                    Text("Unable to load")
+                        .font(AppTypography.subtitle)
+                        .foregroundStyle(Color("SecondaryText"))
+
+                    Button("Try Again") {
+                        Task {
+                            await viewModel.loadLearnedWordsCount()
+                        }
+                    }
+                    .font(AppTypography.caption)
+                    .foregroundStyle(Color("PrimaryBlue"))
+                }
+                .frame(height: 58)
+            } else {
+                Text(viewModel.learnedWordsCount.formatted())
+                    .font(.system(size: 48, weight: .bold))
+                    .foregroundStyle(Color("DarkNavy"))
+            }
         }
     }
 

@@ -32,5 +32,13 @@ final class VocabularyRepository {
 
         return records.count
     }
-}
 
+    func startStudySession() async throws -> StudySessionResponse {
+        let response: StudySessionResponse = try await client
+            .rpc("start_study_session")
+            .execute()
+            .value
+
+        return response
+    }
+}

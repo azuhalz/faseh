@@ -14,6 +14,7 @@ struct VocabularyMenuView: View {
 
     @State private var navigateToFlashcardFront = false
     @State private var navigateToSessionResult = false
+    @State private var showingStartStudyAlert = false
 
     var body: some View {
         ZStack(alignment: .bottom) {
@@ -55,6 +56,17 @@ struct VocabularyMenuView: View {
             SessionResultView {
                 shouldReturnHome = false
             }
+        }
+        .alert(
+            "Unable to Start Study",
+            isPresented: $showingStartStudyAlert
+        ) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(
+                viewModel.startStudyErrorMessage
+                ?? "Please try again."
+            )
         }
         .task {
             await viewModel.loadLearnedWordsCount()
@@ -110,6 +122,7 @@ struct VocabularyMenuView: View {
                 ProgressView()
                     .tint(Color("PrimaryBlue"))
                     .frame(height: 58)
+
             } else if viewModel.errorMessage != nil {
                 VStack(spacing: AppSpacing.small) {
                     Text("Unable to load")
@@ -125,6 +138,7 @@ struct VocabularyMenuView: View {
                     .foregroundStyle(Color("PrimaryBlue"))
                 }
                 .frame(height: 58)
+
             } else {
                 Text(viewModel.learnedWordsCount.formatted())
                     .font(.system(size: 48, weight: .bold))
@@ -141,15 +155,29 @@ struct VocabularyMenuView: View {
             horizontalPadding: AppSpacing.small,
             verticalPadding: AppSpacing.medium,
             action: {
-                navigateToFlashcardFront = true
+                Task {
+                    let didStart = await viewModel.startStudySession()
+
+                    if didStart {
+                        navigateToFlashcardFront = true
+                    } else {
+                        showingStartStudyAlert = true
+                    }
+                }
             }
         ) {
             VStack(spacing: AppSpacing.xSmall) {
-                Text("Start Study")
-                Text("(20 Words)")
+                if viewModel.isStartingStudy {
+                    ProgressView()
+                        .tint(.white)
+                } else {
+                    Text("Start Study")
+                    Text("(20 Words)")
+                }
             }
             .font(AppTypography.title)
         }
+        .disabled(viewModel.isStartingStudy)
     }
 }
 

@@ -8,10 +8,11 @@
 import SwiftUI
 
 struct FlashcardBackView: View {
-
     @State private var selectedRating: FlashcardRating?
+    @State private var isSubmitting = false
 
-    let onRatingSelected: () -> Void
+    let word: StudySessionWord
+    let onRatingSelected: (String) async -> Bool
 
     var body: some View {
         VStack(spacing: 0) {
@@ -30,11 +31,13 @@ struct FlashcardBackView: View {
     private var wordInformationSection: some View {
         VStack(spacing: AppSpacing.large) {
             VStack(spacing: AppSpacing.xSmall) {
-                Text("Mobil")
-                    .font(.system(size: 48, weight: .bold))
+                Text(word.meaning)
+                    .font(.system(size: 38, weight: .bold))
                     .foregroundStyle(Color("DarkNavy"))
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
 
-                Text("Noun • Kata Benda")
+                Text(word.partOfSpeech.capitalized)
                     .font(AppTypography.subtitle)
                     .foregroundStyle(Color("SecondaryText"))
             }
@@ -45,12 +48,12 @@ struct FlashcardBackView: View {
 
     private var exampleSection: some View {
         VStack(spacing: AppSpacing.small) {
-            Text("Your car is blue.")
+            Text(word.exampleSentence)
                 .font(.system(size: 20, weight: .semibold))
                 .foregroundStyle(Color("DarkNavy"))
                 .multilineTextAlignment(.center)
 
-            Text("Mobilmu berwarna biru.")
+            Text(word.exampleTranslation)
                 .font(.system(size: 17))
                 .italic()
                 .foregroundStyle(Color("DarkNavy"))
@@ -89,8 +92,7 @@ struct FlashcardBackView: View {
 
     private func ratingButton(_ rating: FlashcardRating) -> some View {
         Button {
-            selectedRating = rating
-            onRatingSelected()
+            submit(rating)
         } label: {
             VStack(spacing: AppSpacing.xSmall) {
                 Text(rating.title)
@@ -115,12 +117,36 @@ struct FlashcardBackView: View {
             }
         }
         .buttonStyle(.plain)
+        .disabled(isSubmitting)
+        .opacity(isSubmitting && selectedRating != rating ? 0.5 : 1)
+    }
+
+    // MARK: - Submit
+
+    private func submit(_ rating: FlashcardRating) {
+        guard !isSubmitting else {
+            return
+        }
+
+        selectedRating = rating
+
+        Task {
+            isSubmitting = true
+
+            let didSubmit = await onRatingSelected(rating.rawValue)
+
+            if !didSubmit {
+                selectedRating = nil
+            }
+
+            isSubmitting = false
+        }
     }
 }
 
 // MARK: - Flashcard Rating
 
-private enum FlashcardRating: String, CaseIterable, Identifiable {
+enum FlashcardRating: String, CaseIterable, Identifiable {
     case again
     case hard
     case good
@@ -168,7 +194,20 @@ private enum FlashcardRating: String, CaseIterable, Identifiable {
 }
 
 #Preview {
-    FlashcardBackView(onRatingSelected: {})
-        .padding()
-        .background(Color("AppBackground"))
+    FlashcardBackView(
+        word: StudySessionWord(
+            wordID: 1,
+            word: "Car",
+            meaning: "Mobil",
+            partOfSpeech: "noun",
+            exampleSentence: "Your car is blue.",
+            exampleTranslation: "Mobilmu berwarna biru.",
+            wordType: "new",
+            status: "pending",
+            position: 1
+        ),
+        onRatingSelected: { _ in true }
+    )
+    .padding()
+    .background(Color("AppBackground"))
 }

@@ -14,7 +14,10 @@ struct VocabularyMenuView: View {
 
     @State private var navigateToFlashcardFront = false
     @State private var navigateToSessionResult = false
-    @State private var showingStartStudyAlert = false
+    @State private var showingAlert = false
+
+    @State private var alertTitle = ""
+    @State private var alertMessage = ""
 
     var body: some View {
         ZStack(alignment: .bottom) {
@@ -48,8 +51,27 @@ struct VocabularyMenuView: View {
             for: .navigationBar
         )
         .navigationDestination(isPresented: $navigateToFlashcardFront) {
-            FlashcardFrontView {
-                navigateToSessionResult = true
+            if let word = viewModel.currentWord {
+                FlashcardFrontView(
+                    word: word,
+                    currentNumber: word.position,
+                    totalWords: viewModel.totalSessionWords
+                ) { rating in
+                    let didSubmit = await viewModel.submitCurrentWordRating(rating)
+
+                    if didSubmit && viewModel.isSessionCompleted {
+                        navigateToSessionResult = true
+                    } else if !didSubmit {
+                        alertTitle = "Unable to Save Rating"
+                        alertMessage = viewModel.ratingErrorMessage
+                            ?? "Please try again."
+                        showingAlert = true
+                    }
+
+                    return didSubmit
+                }
+            } else {
+                ProgressView()
             }
         }
         .navigationDestination(isPresented: $navigateToSessionResult) {
@@ -58,15 +80,12 @@ struct VocabularyMenuView: View {
             }
         }
         .alert(
-            "Unable to Start Study",
-            isPresented: $showingStartStudyAlert
+            alertTitle,
+            isPresented: $showingAlert
         ) {
             Button("OK", role: .cancel) {}
         } message: {
-            Text(
-                viewModel.startStudyErrorMessage
-                ?? "Please try again."
-            )
+            Text(alertMessage)
         }
         .task {
             await viewModel.loadLearnedWordsCount()
@@ -161,7 +180,10 @@ struct VocabularyMenuView: View {
                     if didStart {
                         navigateToFlashcardFront = true
                     } else {
-                        showingStartStudyAlert = true
+                        alertTitle = "Unable to Start Study"
+                        alertMessage = viewModel.startStudyErrorMessage
+                            ?? "Please try again."
+                        showingAlert = true
                     }
                 }
             }

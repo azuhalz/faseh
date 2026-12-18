@@ -17,13 +17,34 @@ final class VocabularyViewModel {
     private(set) var isLoading = true
 
     private(set) var isStartingStudy = false
+    private(set) var isSubmittingRating = false
+
     private(set) var studySession: StudySessionResponse?
+    private(set) var currentWordIndex = 0
+    private(set) var isSessionCompleted = false
 
     var errorMessage: String?
     var startStudyErrorMessage: String?
+    var ratingErrorMessage: String?
 
     init(repository: VocabularyRepository = VocabularyRepository()) {
         self.repository = repository
+    }
+
+    var currentWord: StudySessionWord? {
+        guard let studySession else {
+            return nil
+        }
+
+        guard studySession.words.indices.contains(currentWordIndex) else {
+            return nil
+        }
+
+        return studySession.words[currentWordIndex]
+    }
+
+    var totalSessionWords: Int {
+        studySession?.totalWords ?? 0
     }
 
     func loadLearnedWordsCount() async {
@@ -47,7 +68,10 @@ final class VocabularyViewModel {
 
         isStartingStudy = true
         startStudyErrorMessage = nil
+        ratingErrorMessage = nil
         studySession = nil
+        currentWordIndex = 0
+        isSessionCompleted = false
 
         defer {
             isStartingStudy = false
@@ -75,6 +99,54 @@ final class VocabularyViewModel {
 
         } catch {
             startStudyErrorMessage = error.localizedDescription
+            return false
+        }
+    }
+
+    @discardableResult
+    func submitCurrentWordRating(_ rating: String) async -> Bool {
+        guard !isSubmittingRating else {
+            return false
+        }
+
+        guard
+            let sessionID = studySession?.sessionID,
+            let word = currentWord
+        else {
+            ratingErrorMessage = "Unable to find the current study word."
+            return false
+        }
+
+        isSubmittingRating = true
+        ratingErrorMessage = nil
+
+        defer {
+            isSubmittingRating = false
+        }
+
+        do {
+            let response = try await repository.submitWordRating(
+                sessionID: sessionID,
+                wordID: word.wordID,
+                rating: rating
+            )
+
+            if response.status == "completed"
+                || response.remainingWords == 0 {
+                isSessionCompleted = true
+            } else {
+                currentWordIndex += 1
+
+                guard currentWord != nil else {
+                    ratingErrorMessage = "Unable to load the next word."
+                    return false
+                }
+            }
+
+            return true
+
+        } catch {
+            ratingErrorMessage = error.localizedDescription
             return false
         }
     }

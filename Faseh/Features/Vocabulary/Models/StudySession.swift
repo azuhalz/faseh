@@ -1,3 +1,10 @@
+//
+//  StudySession.swift
+//  Faseh
+//
+//  Created by Ahmad Zuhal Zhafran on 18/12/26.
+//
+
 import Foundation
 
 struct StudySessionResponse: Decodable {
@@ -45,5 +52,22 @@ struct StudySessionWord: Decodable, Identifiable {
         case wordType = "word_type"
         case status
         case position
+    }
+}
+
+struct SubmitWordRatingParams: Encodable {
+    let p_session_id: String
+    let p_word_id: Int64
+    let p_rating: String
+    let p_timezone: String
+}
+
+struct SubmitWordRatingResponse: Decodable {
+    let status: String
+    let remainingWords: Int?
+
+    enum CodingKeys: String, CodingKey {
+        case status
+        case remainingWords = "remaining_words"
     }
 }

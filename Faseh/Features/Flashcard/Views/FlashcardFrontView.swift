@@ -8,14 +8,14 @@
 import SwiftUI
 
 struct FlashcardFrontView: View {
-
     @Environment(\.dismiss) private var dismiss
 
     @State private var isRevealed = false
 
-    let onRatingSelected: () -> Void
-
-    private let currentWord = "Car"
+    let word: StudySessionWord
+    let currentNumber: Int
+    let totalWords: Int
+    let onRatingSelected: (String) async -> Bool
 
     var body: some View {
         ZStack {
@@ -56,20 +56,22 @@ struct FlashcardFrontView: View {
             }
 
             HStack {
-                Text("1 / 20")
+                Text("\(currentNumber) / \(totalWords)")
                     .font(AppTypography.subtitle)
                     .fontWeight(.bold)
                     .foregroundStyle(Color("DarkNavy"))
 
                 Spacer()
 
-                Text("New")
+                Text(word.wordType == "new" ? "New" : "Review")
                     .font(AppTypography.caption)
                     .fontWeight(.semibold)
                     .foregroundStyle(.white)
                     .padding(.horizontal, AppSpacing.medium)
                     .padding(.vertical, AppSpacing.xSmall)
-                    .background(Color.green)
+                    .background(
+                        word.wordType == "new" ? Color.green : Color.orange
+                    )
                     .clipShape(Capsule())
             }
 
@@ -80,7 +82,11 @@ struct FlashcardFrontView: View {
 
                     Capsule()
                         .fill(Color("PrimaryBlue"))
-                        .frame(width: geometry.size.width / 20)
+                        .frame(
+                            width: geometry.size.width
+                                * CGFloat(currentNumber)
+                                / CGFloat(max(totalWords, 1))
+                        )
                 }
             }
             .frame(height: 12)
@@ -92,9 +98,10 @@ struct FlashcardFrontView: View {
     private var flashcard: some View {
         ZStack {
             if isRevealed {
-                FlashcardBackView {
-                    onRatingSelected()
-                }
+                FlashcardBackView(
+                    word: word,
+                    onRatingSelected: submitRating
+                )
                 .rotation3DEffect(
                     .degrees(180),
                     axis: (x: 0, y: 1, z: 0)
@@ -131,9 +138,12 @@ struct FlashcardFrontView: View {
             VStack(spacing: AppSpacing.xLarge) {
                 Spacer()
 
-                Text(currentWord)
+                Text(word.word)
                     .font(.system(size: 76, weight: .bold))
                     .foregroundStyle(Color("DarkNavy"))
+                    .multilineTextAlignment(.center)
+                    .minimumScaleFactor(0.5)
+                    .lineLimit(2)
 
                 Spacer()
 
@@ -161,10 +171,23 @@ struct FlashcardFrontView: View {
             isRevealed = true
         }
     }
-}
 
-#Preview {
-    NavigationStack {
-        FlashcardFrontView(onRatingSelected: {})
+    // MARK: - Submit Rating
+
+    private func submitRating(_ rating: String) async -> Bool {
+        let didSubmit = await onRatingSelected(rating)
+
+        if didSubmit {
+            withAnimation(
+                .spring(
+                    response: 0.6,
+                    dampingFraction: 0.8
+                )
+            ) {
+                isRevealed = false
+            }
+        }
+
+        return didSubmit
     }
 }

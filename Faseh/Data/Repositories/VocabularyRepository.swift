@@ -41,4 +41,24 @@ final class VocabularyRepository {
 
         return response
     }
+
+    func submitWordRating(
+        sessionID: String,
+        wordID: Int64,
+        rating: String
+    ) async throws -> SubmitWordRatingResponse {
+        let params = SubmitWordRatingParams(
+            p_session_id: sessionID,
+            p_word_id: wordID,
+            p_rating: rating,
+            p_timezone: TimeZone.current.identifier
+        )
+
+        let response: SubmitWordRatingResponse = try await client
+            .rpc("submit_word_rating", params: params)
+            .execute()
+            .value
+
+        return response
+    }
 }
